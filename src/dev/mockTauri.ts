@@ -36,6 +36,13 @@ export function installMockTauri() {
   if (location.search.includes('whatsnew')) {
     localStorage.setItem('pinnotes-seen-version', '1.0.10');
   }
+  // ?reminder gives the to-do note a reminder later today (notes list preview).
+  if (location.search.includes('reminder')) {
+    const n = notes.get('todo');
+    const at = new Date();
+    at.setHours(18, 30, 0, 0);
+    if (n) notes.set('todo', { ...n, reminder_at: Math.floor(at.getTime() / 1000) });
+  }
   // ?ringing shows a note whose reminder just went off.
   if (location.search.includes('ringing')) {
     const n = notes.get('todo');

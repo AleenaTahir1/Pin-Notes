@@ -718,8 +718,8 @@ html, body, #root {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 12px 12px 12px 14px;
   background: #e4e4e4;
   cursor: grab;
   -webkit-app-region: drag;
@@ -743,7 +743,7 @@ html, body, #root {
 
 .notes-list-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   -webkit-app-region: no-drag;
   flex-shrink: 0;
 }
@@ -753,8 +753,8 @@ html, body, #root {
 .notes-list-close-btn,
 .notes-list-minimize-btn,
 .notes-list-theme-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 9px;
 }
 
@@ -1035,6 +1035,9 @@ html, body, #root {
   letter-spacing: 0.2px;
   color: var(--text-mid);
   margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .notes-list-item-delete {
@@ -1064,8 +1067,21 @@ html, body, #root {
 }
 
 /* Reminder time in the notes list */
-.notes-list-reminder { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; color: #7c5cff; font-weight: 600; }
-[data-theme="dark"] .notes-list-reminder { color: #a892ff; }
+.notes-list-reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.12);
+  color: #6a4ce0;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+[data-theme="dark"] .notes-list-reminder { background: rgba(168, 146, 255, 0.16); color: #c9bbff; }
 
 /* Rename: pencil next to delete, and the title becomes a text box. */
 .notes-list-item-rename:hover { color: #7c5cff; }
@@ -1945,7 +1961,8 @@ button:active:not(:disabled) > span {
   position: absolute;
   top: calc(100% + 8px);
   right: -56px;
-  width: 214px;
+  --menu-w: 214px;
+  width: var(--menu-w);
   max-width: calc(100vw - 16px);
   padding: 6px;
   border-radius: 12px;
@@ -2013,6 +2030,11 @@ button:active:not(:disabled) > span {
     inset -1px -1px 3px rgba(255, 255, 255, 0.6);
 }
 .more-menu-size-value { min-width: 24px; text-align: center; font-size: 17px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+
+/* Title-bar buttons that didn't fit a narrow note */
+.more-menu-icons { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 2px; }
+.more-menu-icons .titlebar-btn { width: 28px; height: 28px; background: #f6f6f6; }
+[data-theme="dark"] .more-menu-icons .titlebar-btn { background: #34343c; }
 
 /* Reminder page inside the ⋯ menu */
 .more-menu-back {

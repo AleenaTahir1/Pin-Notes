@@ -51,3 +51,15 @@ export function fromLocalInput(value: string): number | null {
   const t = new Date(value).getTime();
   return Number.isFinite(t) ? Math.floor(t / 1000) : null;
 }
+
+/** Short form for the notes list: "6:00 PM" today, "Tue 9:00 AM" this week, else "24 Nov". */
+export function shortReminder(at: number, now: Date, lang: 'en' | 'zh'): string {
+  const d = new Date(at * 1000);
+  const timeLocale = lang === 'zh' ? 'zh-CN' : 'en-US';
+  const time = d.toLocaleTimeString(timeLocale, { hour: 'numeric', minute: '2-digit' });
+  if (sameDay(d, now)) return time;
+  const days = (d.getTime() - now.getTime()) / 86_400_000;
+  if (days > 0 && days < 6) return `${d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short' })} ${time}`;
+  return d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { day: 'numeric', month: 'short' });
+}
+

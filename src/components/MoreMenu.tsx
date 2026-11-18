@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useI18n } from '../store/i18n';
 import type { ExportFormat } from '../editor/exportNote';
@@ -7,10 +7,14 @@ import { formatReminder, fromLocalInput, reminderPresets, toLocalInput } from '.
 interface MoreMenuProps {
   fontSize: number;
   reminderAt: number | null;
+  /** Title-bar buttons that didn't fit a narrow note, shown as a row of icons. */
+  extraButtons?: ReactNode;
   onSave: (format: ExportFormat) => void;
   onRemind: (at: number | null) => void;
   onSmaller: () => void;
   onLarger: () => void;
+  /** Called with the menu whenever its size changes (the note grows to fit it). */
+  onLayout?: (menu: HTMLElement) => void;
 }
 
 function BellIcon() {
@@ -44,7 +48,7 @@ function FileIcon({ color }: { color: string }) {
 }
 
 /** The ⋯ menu: Save as (PDF, Word, web page, Markdown, plain text), Remind me, text size. */
-export function MoreMenu({ fontSize, reminderAt, onSave, onRemind, onSmaller, onLarger }: MoreMenuProps) {
+export function MoreMenu({ fontSize, reminderAt, extraButtons, onSave, onRemind, onSmaller, onLarger, onLayout }: MoreMenuProps) {
   const { t, lang } = useI18n();
   const mod = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+';
   const now = new Date();
@@ -53,8 +57,28 @@ export function MoreMenu({ fontSize, reminderAt, onSave, onRemind, onSmaller, on
   const [picked, setPicked] = useState(() => toLocalInput(reminderAt ?? Math.floor(now.getTime() / 1000) + 3600));
   const pickedAt = fromLocalInput(picked);
   const words = { today: t('remind.today'), tomorrow: t('remind.tomorrowShort') };
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Line the menu up with the window's right edge, however many buttons are beside ⋯.
+    const place = () => {
+      const parent = el.offsetParent as HTMLElement | null;
+      if (parent) el.style.right = `${parent.getBoundingClientRect().right - (window.innerWidth - 6)}px`;
+      onLayout?.(el);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener('resize', place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  }, [onLayout]);
   return (
     <motion.div
+      ref={ref}
       className="more-menu"
       role="menu"
       onClick={(e) => e.stopPropagation()}
@@ -122,6 +146,12 @@ export function MoreMenu({ fontSize, reminderAt, onSave, onRemind, onSmaller, on
         </>
       ) : (
         <>
+          {extraButtons && (
+            <>
+              <div className="more-menu-icons">{extraButtons}</div>
+              <div className="more-menu-divider" />
+            </>
+          )}
           <div className="more-menu-label">{t('more.saveAs')}</div>
           {FORMATS.map(({ format, labelKey, color }) => (
             <button key={format} type="button" role="menuitem" className="more-menu-item" onClick={() => onSave(format)}>

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWindow, currentMonitor, LogicalSize, LogicalPosition } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { useNoteStore } from '../store/noteStore';
@@ -12,6 +12,9 @@ import { formatReminder } from '../editor/reminders';
 import { NOTE_FONTS, toDarkPastel, lightenColor, isDarkColor, DEFAULT_FONT_SIZE, stepFontSize, hasMarkdown } from '../types';
 import { useTheme } from '../store/theme';
 import { useI18n } from '../store/i18n';
+
+const LEFT_BUTTONS = ['list', 'color', 'font', 'preview'] as const;
+const RIGHT_BUTTONS = ['bell', 'find', 'pin'] as const;
 
 interface NoteWindowProps {
   noteId: string;
@@ -115,6 +118,8 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
         const w = payload.width / factor;
         const h = payload.height / factor;
         if (w < 80 || h < 62) return; // ignore minimize / transient sizes (below the min)
+        // Not while the window is grown for the ⋯ menu, or being put back afterwards.
+        if (menuGrowRef.current || performance.now() < restoringUntilRef.current) return;
         setSize(w, h);
       }, 400);
     });
@@ -462,6 +467,169 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     }
   }, [note, flash, t]);
 
+  // ---- Title bar that fits any width ----
+  // Each button is 24px + 4px gap; the bar has 6px padding each side. ⋯, hide and close
+  // always stay; the rest are kept in this order of importance and the others move into ⋯.
+  const [barWidth, setBarWidth] = useState(() => window.innerWidth);
+  const menuGrowRef = useRef<{ w: number; h: number; x: number; y: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    // While the window is grown for the menu, keep laying out for its real width.
+    const onResize = () => setBarWidth(menuGrowRef.current ? menuGrowRef.current.w : window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  type TbKey = 'list' | 'color' | 'font' | 'preview' | 'bell' | 'find' | 'pin';
+  const present = new Set<TbKey>(['list', 'color', 'font', 'find', 'pin']);
+  if (canPreview) present.add('preview');
+  if (reminderAt) present.add('bell');
+  const KEEP_ORDER: TbKey[] = ['pin', 'find', 'list', 'color', 'bell', 'font', 'preview'];
+  const slots = Math.max(0, Math.floor((barWidth - 12 - 8 + 4) / 28) - 3);
+  const shown = new Set(KEEP_ORDER.filter((k) => present.has(k)).slice(0, slots));
+  // The bell is only an indicator; the ⋯ menu shows the reminder anyway.
+  const overflow = (['list', 'color', 'font', 'preview', 'find', 'pin'] as TbKey[]).filter((k) => present.has(k) && !shown.has(k));
+
+  const tbButton = (k: TbKey, inMenu: boolean) => {
+    const act = (fn: () => void) => (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (inMenu) setShowMore(false);
+      fn();
+    };
+    switch (k) {
+      case 'list':
+        return (
+          <button key={k} className="titlebar-btn menu-btn" onClick={act(handleOpenNotesList)} title={t('note.allNotes')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+          </button>
+        );
+      case 'color':
+        return (
+          <button key={k} className="titlebar-btn color-btn" onClick={act(() => setShowColorPicker((v) => !v))} title={t('note.changeColor')}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c3.1 0 5.6-2.5 5.6-5.6C23 5.8 18.1 2 12 2z" />
+              <circle cx="8" cy="10" r="1.5" fill="currentColor" stroke="none" />
+              <circle cx="12" cy="7" r="1.5" fill="currentColor" stroke="none" />
+              <circle cx="16" cy="10" r="1.5" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        );
+      case 'font':
+        return (
+          <button key={k} className="titlebar-btn font-btn" onClick={act(handleCycleFont)} title={t('note.font', { name: t(NOTE_FONTS[fontIndex].nameKey) })}>
+            <span className="font-btn-label" style={{ fontFamily: currentFont }}>Aa</span>
+          </button>
+        );
+      case 'preview':
+        // Shows the action you'll get: eye = preview, pencil (highlighted) = back to editing.
+        return (
+          <button key={k} className={`titlebar-btn preview-btn ${previewMode ? 'active' : ''}`} onClick={act(() => setPreviewMode((v) => !v))} title={previewMode ? t('note.edit') : t('note.preview')}>
+            {previewMode ? (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            )}
+          </button>
+        );
+      case 'bell':
+        return (
+          <button key={k} className="titlebar-btn reminder-btn" onClick={act(() => setShowMore(true))} title={reminderAt ? t('remind.badge', { when: formatReminder(reminderAt, new Date(), lang, reminderWords) }) : ''}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none" />
+            </svg>
+          </button>
+        );
+      case 'find':
+        return (
+          <button key={k} className="titlebar-btn find-btn" onClick={act(() => window.dispatchEvent(new Event('pinnotes:find')))} title={`${t('note.find')} (${/Mac/.test(navigator.platform) ? '⌘F' : 'Ctrl+F'})`}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+          </button>
+        );
+      case 'pin':
+        return (
+          <button key={k} className={`titlebar-btn ontop-btn ${onTop ? 'active' : ''}`} onClick={act(handleToggleOnTop)} title={onTop ? t('note.keepingOnTop') : t('note.keepOnTop')} aria-pressed={onTop}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill={onTop ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 17v5" />
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </svg>
+          </button>
+        );
+    }
+  };
+
+  // ---- ⋯ menu on a small note: grow the window to fit it, put it back after ----
+  const moreWrapRef = useRef<HTMLDivElement>(null);
+  const restoringUntilRef = useRef(0);
+  // The menu stays mounted while it fades out; it must not grow the window again then.
+  const showMoreRef = useRef(showMore);
+  showMoreRef.current = showMore;
+  const fitMenu = useCallback(async (menu: HTMLElement) => {
+    const wrap = moreWrapRef.current;
+    if (!wrap || !showMoreRef.current) return;
+    const top = wrap.getBoundingClientRect().top + menu.offsetTop;
+    const needH = Math.ceil(top + menu.offsetHeight + 10);
+    // The menu's full width (CSS --menu-w), not the width it is squeezed to on a narrow note.
+    const full = parseFloat(getComputedStyle(menu).getPropertyValue('--menu-w')) || menu.offsetWidth;
+    const needW = Math.ceil(Math.max(full, menu.offsetWidth) + 16);
+    const curW = window.innerWidth;
+    const curH = window.innerHeight;
+    if (needH <= curH && needW <= curW) return;
+    const win = getCurrentWindow();
+    try {
+      const factor = await win.scaleFactor();
+      const pos = await win.outerPosition();
+      if (!showMoreRef.current) return;
+      if (!menuGrowRef.current) {
+        menuGrowRef.current = { w: curW, h: curH, x: pos.x / factor, y: pos.y / factor, moved: false };
+      }
+      const w = Math.max(curW, needW);
+      const h = Math.max(curH, needH);
+      await win.setSize(new LogicalSize(w, h));
+      // Keep it on screen: if the taller window would run off the bottom, lift it.
+      const mon = await currentMonitor();
+      if (mon) {
+        const area = mon.workArea ?? { position: mon.position, size: mon.size };
+        const bottom = (area.position.y + area.size.height) / factor;
+        const right = (area.position.x + area.size.width) / factor;
+        const y = Math.min(pos.y / factor, bottom - h);
+        const x = Math.min(pos.x / factor, right - w);
+        if (y !== pos.y / factor || x !== pos.x / factor) {
+          suppressMovedUntilRef.current = performance.now() + 1500;
+          menuGrowRef.current.moved = true;
+          await win.setPosition(new LogicalPosition(Math.max(area.position.x / factor, x), Math.max(area.position.y / factor, y)));
+        }
+      }
+    } catch (err) {
+      console.warn('[Pin Notes] Could not make room for the menu:', err);
+    }
+  }, []);
+  useEffect(() => {
+    if (showMore) return;
+    const g = menuGrowRef.current;
+    if (!g) return;
+    menuGrowRef.current = null;
+    restoringUntilRef.current = performance.now() + 900;
+    const win = getCurrentWindow();
+    win.setSize(new LogicalSize(g.w, g.h)).catch(() => {});
+    if (g.moved) {
+      suppressMovedUntilRef.current = performance.now() + 1500;
+      win.setPosition(new LogicalPosition(g.x, g.y)).catch(() => {});
+    }
+  }, [showMore]);
+
   // In dark mode each note keeps its hue but becomes a dark, pastel-tinted surface.
   const displayColor = useMemo(() => {
     if (!note) return theme === 'dark' ? '#26262e' : '#fff9c4';
@@ -516,38 +684,10 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
           onMouseDown={handleStartDrag}
           style={{ backgroundColor: titlebarColor }}
         >
-          {/* LEFT: all notes, color, font */}
+          {/* LEFT: all notes, color, font, preview. RIGHT: reminder bell, find, keep on
+              top, ⋯, hide, close. Buttons that don't fit a narrow note move into ⋯. */}
           <div className="titlebar-left">
-            <button
-              className="titlebar-btn menu-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenNotesList();
-              }}
-              title={t('note.allNotes')}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
-            </button>
-            <button
-              className="titlebar-btn color-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowColorPicker(!showColorPicker);
-              }}
-              title={t('note.changeColor')}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c3.1 0 5.6-2.5 5.6-5.6C23 5.8 18.1 2 12 2z" />
-                <circle cx="8" cy="10" r="1.5" fill="currentColor" stroke="none" />
-                <circle cx="12" cy="7" r="1.5" fill="currentColor" stroke="none" />
-                <circle cx="16" cy="10" r="1.5" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
+            {LEFT_BUTTONS.filter((k) => shown.has(k)).map((k) => tbButton(k, false))}
             <AnimatePresence>
               {showColorPicker && (
                 <ColorPicker
@@ -559,90 +699,11 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                 />
               )}
             </AnimatePresence>
-
-            <button
-              className="titlebar-btn font-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCycleFont();
-              }}
-              title={t('note.font', { name: t(NOTE_FONTS[fontIndex].nameKey) })}
-            >
-              <span className="font-btn-label" style={{ fontFamily: currentFont }}>Aa</span>
-            </button>
-
-            {/* Preview / edit toggle — only on notes that contain markdown / templates.
-                Shows the action you'll get: "Preview" (eye) while editing, "Edit"
-                (pencil, highlighted) while previewing. */}
-            {canPreview && (
-              <button
-                className={`titlebar-btn preview-btn ${previewMode ? 'active' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPreviewMode((v) => !v);
-                }}
-                title={previewMode ? t('note.edit') : t('note.preview')}
-              >
-                {previewMode ? (
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-                  </svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            )}
           </div>
 
-          {/* RIGHT: find, keep on top, more (save as, text size), minimize, close */}
           <div className="titlebar-right">
-            {reminderAt && (
-              <button
-                className="titlebar-btn reminder-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowMore(true);
-                }}
-                title={t('remind.badge', { when: formatReminder(reminderAt, new Date(), lang, reminderWords) })}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none" />
-                </svg>
-              </button>
-            )}
-            <button
-              className="titlebar-btn find-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                window.dispatchEvent(new Event('pinnotes:find'));
-              }}
-              title={`${t('note.find')} (${/Mac/.test(navigator.platform) ? '⌘F' : 'Ctrl+F'})`}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="7" />
-                <path d="M20 20l-3.5-3.5" />
-              </svg>
-            </button>
-            <button
-              className={`titlebar-btn ontop-btn ${onTop ? 'active' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleToggleOnTop();
-              }}
-              title={onTop ? t('note.keepingOnTop') : t('note.keepOnTop')}
-              aria-pressed={onTop}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill={onTop ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 17v5" />
-                <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-              </svg>
-            </button>
-            <div className="more-wrap">
+            {RIGHT_BUTTONS.filter((k) => shown.has(k)).map((k) => tbButton(k, false))}
+            <div className="more-wrap" ref={moreWrapRef}>
               <button
                 className={`titlebar-btn more-btn ${showMore ? 'active' : ''}`}
                 onClick={(e) => {
@@ -665,10 +726,12 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                     key="more"
                     fontSize={fontSize}
                     reminderAt={reminderAt}
+                    extraButtons={overflow.length ? overflow.map((k) => tbButton(k, true)) : null}
                     onSave={handleSave}
                     onRemind={(at) => setReminder(at)}
                     onSmaller={handleDecreaseFont}
                     onLarger={handleIncreaseFont}
+                    onLayout={fitMenu}
                   />
                 )}
               </AnimatePresence>
