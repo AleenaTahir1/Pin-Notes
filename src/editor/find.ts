@@ -80,17 +80,31 @@ function createFindPanel(view: EditorView): Panel {
     dom.classList.toggle('cm-find-empty', total === 0);
   };
 
+  // CodeMirror's findNext/findPrevious select all the text in the find box. Put the
+  // caret back at the end, so whatever is typed next adds to the search.
+  const keepCaret = () => {
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  };
+
   const step = (back: boolean) => {
     if (back) findPrevious(view);
     else findNext(view);
+    keepCaret();
   };
 
   input.addEventListener('input', () => {
-    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: input.value })) });
-    if (input.value) {
-      // Like Word: jump to the first match in the note.
-      view.dispatch({ selection: EditorSelection.cursor(0) });
-      findNext(view);
+    const query = new SearchQuery({ search: input.value });
+    view.dispatch({ effects: setSearchQuery.of(query) });
+    // Like Word: jump to the first match in the note (without touching the find box).
+    const first = input.value && query.valid ? query.getCursor(view.state).next() : null;
+    if (first && !first.done) {
+      const range = EditorSelection.range(first.value.from, first.value.to);
+      view.dispatch({
+        selection: EditorSelection.create([range]),
+        effects: EditorView.scrollIntoView(range, { y: 'center' }),
+        userEvent: 'select.search',
+      });
     }
     renderCount();
   });

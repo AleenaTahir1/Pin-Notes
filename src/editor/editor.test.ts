@@ -247,6 +247,33 @@ describe('find in note', () => {
     expect(matchCount(view.state).total).toBe(0);
     view.destroy();
   });
+  it('typing a word letter by letter searches the whole word, not just one letter', async () => {
+    const { findInNote, toggleFind, matchCount } = await import('./find');
+    const { getSearchQuery } = await import('@codemirror/search');
+    const view = new EditorView({
+      parent: document.body,
+      state: EditorState.create({ doc: 'eggs\nmilk tea\nsome milk', extensions: [noteMarkdown(), findInNote] }),
+    });
+    toggleFind(view);
+    const input = view.dom.querySelector('.cm-find-input') as HTMLInputElement;
+    input.focus();
+    for (const ch of 'milk') {
+      // A key press replaces the selected text in the box, as a real keyboard would.
+      input.setRangeText(ch, input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.selectionStart).toBe(input.value.length);
+      expect(input.selectionEnd).toBe(input.value.length);
+    }
+    expect(input.value).toBe('milk');
+    expect(getSearchQuery(view.state).search).toBe('milk');
+    expect(matchCount(view.state)).toEqual({ total: 2, current: 1 });
+    // Enter steps to the next match and the box still keeps the whole word.
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(matchCount(view.state).current).toBe(2);
+    input.setRangeText(' ', input.selectionStart ?? 0, input.selectionEnd ?? 0, 'end');
+    expect(input.value).toBe('milk ');
+    view.destroy();
+  });
   it('Ctrl+F opens the find bar and Esc closes it', async () => {
     const { findInNote, toggleFind } = await import('./find');
     const { searchPanelOpen } = await import('@codemirror/search');
