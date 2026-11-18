@@ -3,10 +3,10 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { EditorView } from '@codemirror/view';
 import { cachedImageData, imageDataUrl } from './images';
 
-// Save as (Markdown / plain text / web page) and copying with pictures. All of them start
-// from the note's Markdown; pictures are `![](images/<file>)`.
+// Save as (PDF / Word / web page / Markdown / plain text) and copying with pictures. All
+// of them start from the note's Markdown; pictures are `![](images/<file>)`.
 
-export type ExportFormat = 'md' | 'txt' | 'html';
+export type ExportFormat = 'pdf' | 'docx' | 'html' | 'md' | 'txt';
 
 const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
@@ -115,9 +115,43 @@ export function noteBodyHtml(md: string, imgSrc: (path: string) => string): stri
   return out.join('\n');
 }
 
-/** A complete, self-contained web page for the note (pictures embedded). */
-export function noteToHtmlPage(md: string, imgSrc: (path: string) => string, color = '#fff9c4'): string {
+/**
+ * A complete, self-contained web page for the note (pictures embedded). With `print`
+ * it is laid out for paper instead (used to make the PDF).
+ */
+export function noteToHtmlPage(md: string, imgSrc: (path: string) => string, color = '#fff9c4', print = false): string {
   const title = esc(noteTitle(md));
+  // The note itself (pictures inline), so Open file in the notes list can bring it back exactly.
+  const source = print
+    ? ''
+    : `<script type="application/x-pinnotes" id="pinnotes-source">${JSON.stringify(withImageData(md, imgSrc)).replace(/</g, '\\u003c')}</script>`;
+  // Paper: white page, the note's colour as a strip on top, nothing split across pages.
+  const paper = print
+    ? `
+  html, body { background: #fff; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .note { max-width: none; margin: 0; padding: 18px 2px 0; background: #fff; border-radius: 0; box-shadow: none; border-top: 6px solid ${color}; }
+  img { box-shadow: none; max-height: 900px; object-fit: contain; }
+  h1, h2, h3, h4, h5, h6 { break-after: avoid; }
+  p, img, li, blockquote, h1, h2, h3, h4, h5, h6 { break-inside: avoid; }
+  footer { display: none; }`
+    : '';
+  // macOS cuts one long PDF into pages (src-tauri/src/pdf.rs). The page height comes in
+  // as ?paged=<px>; push any block that would be cut by a page edge onto the next page.
+  const pager = print
+    ? `<script>
+addEventListener('load', () => {
+  const h = +new URLSearchParams(location.search).get('paged');
+  if (!h) return;
+  for (const el of document.querySelectorAll('.note > :not(ul), .note > ul > li')) {
+    const r = el.getBoundingClientRect();
+    const top = r.top + scrollY, bottom = r.bottom + scrollY;
+    const edge = Math.ceil((top + 1) / h) * h;
+    if (bottom > edge && r.height < h) el.style.marginTop = (parseFloat(getComputedStyle(el).marginTop) + edge - top) + 'px';
+  }
+});
+</script>`
+    : '';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -136,7 +170,7 @@ export function noteToHtmlPage(md: string, imgSrc: (path: string) => string, col
   code { font-family: ui-monospace, "Cascadia Code", Menlo, monospace; font-size: .9em; background: rgba(0,0,0,.07); padding: 0 4px; border-radius: 4px; }
   mark { padding: 0 2px; border-radius: 3px; }
   img { max-width: 100%; border-radius: 8px; display: block; margin: 8px 0; box-shadow: 0 2px 10px rgba(0,0,0,.14); }
-  footer { max-width: 760px; margin: -20px auto 40px; text-align: right; font-size: 12px; color: #9a9184; }
+  footer { max-width: 760px; margin: -20px auto 40px; text-align: right; font-size: 12px; color: #9a9184; }${paper}
 </style>
 </head>
 <body>
@@ -144,9 +178,15 @@ export function noteToHtmlPage(md: string, imgSrc: (path: string) => string, col
 ${noteBodyHtml(md, imgSrc)}
 </main>
 <footer>Saved from Pin Notes</footer>
+${pager}${source}
 </body>
 </html>
 `;
+}
+
+/** The note with its picture paths replaced by what `imgSrc` gives (data: URLs). */
+export function withImageData(md: string, imgSrc: (path: string) => string): string {
+  return md.replace(IMAGE_RE, (m, alt, p) => (p.startsWith('images/') ? `![${alt}](${imgSrc(p)})` : m));
 }
 
 /** The Markdown file's picture folder: "<title>-images" (no spaces, safe for links). */
@@ -155,6 +195,8 @@ export function imagesFolderFor(fileName: string): string {
 }
 
 const FILTERS: Record<ExportFormat, { name: string; extensions: string[] }> = {
+  pdf: { name: 'PDF', extensions: ['pdf'] },
+  docx: { name: 'Word document', extensions: ['docx'] },
   md: { name: 'Markdown', extensions: ['md'] },
   txt: { name: 'Plain text', extensions: ['txt'] },
   html: { name: 'Web page', extensions: ['html'] },
@@ -169,6 +211,23 @@ export async function saveNoteAs(md: string, format: ExportFormat, color?: strin
   if (!path) return null;
   const fileName = path.split(/[\\/]/).pop() ?? path;
   const images = imagePaths(md);
+  const loadImages = async () => {
+    const data: Record<string, string> = {};
+    await Promise.all(images.map(async (p) => (data[p] = await imageDataUrl(p).catch(() => ''))));
+    return data;
+  };
+  if (format === 'pdf') {
+    const data = await loadImages();
+    const src = (p: string) => data[p] || p;
+    await invoke('export_pdf', { path, html: noteToHtmlPage(md, src, color, true), source: withImageData(md, src) });
+    return fileName;
+  }
+  if (format === 'docx') {
+    const data = await loadImages();
+    const { noteToDocx } = await import('./docx');
+    await invoke('export_file', { path, dataBase64: await noteToDocx(md, (p) => data[p]) });
+    return fileName;
+  }
   let contents: string;
   let imagesFolder: string | null = null;
   if (format === 'md') {
@@ -177,9 +236,8 @@ export async function saveNoteAs(md: string, format: ExportFormat, color?: strin
   } else if (format === 'txt') {
     contents = noteToText(md);
   } else {
-    const data: Record<string, string> = {};
-    await Promise.all(images.map(async (p) => (data[p] = await imageDataUrl(p).catch(() => ''))));
-    contents = noteToHtmlPage(md, (p) => data[p] ?? p, color);
+    const data = await loadImages();
+    contents = noteToHtmlPage(md, (p) => data[p] || p, color);
   }
   await invoke('export_note', { path, contents, imagesFolder, images });
   return fileName;

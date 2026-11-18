@@ -80,12 +80,17 @@ export class ImageWidget extends WidgetType {
   }
 }
 
+/** Save picture bytes into the notes' images folder; returns the `images/<file>` path. */
+export function saveImageBytes(bytes: Uint8Array, ext: string): Promise<string> {
+  return invoke<string>('save_image', bytes, { headers: { 'x-ext': ext } });
+}
+
 /** Save an image file and put it in the note at the caret, on its own line. */
 export async function insertImage(view: EditorView, file: Blob): Promise<void> {
   const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'png');
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const path = await invoke<string>('save_image', bytes, { headers: { 'x-ext': ext } });
+    const path = await saveImageBytes(bytes, ext);
     const { from, to } = view.state.selection.main;
     const line = view.state.doc.lineAt(from);
     const insert = `${from > line.from ? '\n' : ''}![](${path})\n`;

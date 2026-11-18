@@ -1,6 +1,6 @@
 [package]
 name = "pin-notes"
-version = "1.2.0"
+version = "1.3.0"
 description = "Floating sticky notes app - fast, local, no account required"
 authors = ["Aleena Tahir"]
 license = "MIT"
@@ -29,3 +29,16 @@ uuid = { version = "1", features = ["v4"] }
 directories = "5"
 chrono = "0.4"
 base64 = "0.22"
+lopdf = { version = "=0.45.0", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSData", "NSError", "NSString"] }
+objc2-web-kit = { version = "0.3", features = ["WKWebView", "WKPDFConfiguration", "objc2-app-kit", "block2"] }
+objc2-core-foundation = { version = "0.3", features = ["CFData", "CFURL", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", features = ["CGContext", "CGDataProvider", "CGPDFContext", "CGPDFDocument", "CGPDFPage"] }
+block2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"

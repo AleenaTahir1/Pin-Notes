@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { noteListTitle, openFileAsNote, renameNote } from '../editor/importNote';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Note, NoteTemplate, NOTE_TEMPLATES, applyTemplatePlaceholders } from '../types';
@@ -142,6 +143,39 @@ export function NotesList() {
       loadNotes();
     } catch (error) {
       console.error('[Pin Notes] Failed to delete note:', error);
+    }
+  };
+
+  // Rename: the pencil turns the title into a text box; Enter saves, Esc cancels.
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const startRename = (id: string, content: string) => {
+    setRenamingId(id);
+    setRenameText(noteListTitle(content));
+  };
+  const finishRename = async (save: boolean) => {
+    const id = renamingId;
+    setRenamingId(null);
+    if (!save || !id) return;
+    const note = notes.find((n) => n.id === id);
+    if (!note) return;
+    const content = renameNote(note.content, renameText);
+    if (content === note.content) return;
+    try {
+      await invoke('set_note_content', { id, content });
+      loadNotes();
+    } catch (error) {
+      console.error('[Pin Notes] Failed to rename note:', error);
+    }
+  };
+
+  // Open a saved file (.pdf, .docx, .html, .md, .txt) as a new note.
+  const handleOpenFile = async () => {
+    try {
+      if (await openFileAsNote()) loadNotes();
+    } catch (error) {
+      console.error('[Pin Notes] Failed to open file:', error);
+      showToast(typeof error === 'string' ? error : t('notesList.openFailed'));
     }
   };
 
@@ -286,6 +320,16 @@ export function NotesList() {
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
             )}
+          </motion.button>
+          <motion.button
+            className="notes-list-theme-btn open-file-btn"
+            onClick={handleOpenFile}
+            title={t('notesList.openFile')}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" />
+              <path d="M3 7v11a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.94-1.5l1.5-6A1.5 1.5 0 0 0 19.5 11H7.4a2 2 0 0 0-1.94 1.5L3 20" />
+            </svg>
           </motion.button>
           <div className="new-note-wrap">
             <motion.button
@@ -453,14 +497,46 @@ export function NotesList() {
                   </svg>
                 </motion.button>
                 <div className="notes-list-item-body">
-                  <div className="notes-list-item-preview">
-                    {getPreview(note.content)}
-                  </div>
+                  {renamingId === note.id ? (
+                    <input
+                      className="notes-list-rename-input"
+                      value={renameText}
+                      autoFocus
+                      onFocus={(e) => e.currentTarget.select()}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setRenameText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') finishRename(true);
+                        else if (e.key === 'Escape') finishRename(false);
+                      }}
+                      onBlur={() => finishRename(true)}
+                      placeholder={t('notesList.renamePlaceholder')}
+                      aria-label={t('notesList.rename')}
+                      spellCheck={false}
+                    />
+                  ) : (
+                    <div className="notes-list-item-preview">
+                      {getPreview(note.content)}
+                    </div>
+                  )}
                   <div className="notes-list-item-date">
                     {note.is_pinned && <span className="notes-list-pin-label">{t('notesList.pinned')}</span>}
                     {formatDate(note.updated_at)}
                   </div>
                 </div>
+                <motion.button
+                  className="notes-list-item-delete notes-list-item-rename"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startRename(note.id, note.content);
+                  }}
+                  title={t('notesList.rename')}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                </motion.button>
                 <motion.button
                   className="notes-list-item-delete"
                   onClick={(e) => {

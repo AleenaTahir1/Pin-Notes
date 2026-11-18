@@ -50,6 +50,19 @@ export function installMockTauri() {
         (window as unknown as { __saveCount: number }).__saveCount++;
         return n;
       }
+      case 'set_note_content': {
+        const n = notes.get(a.id as string);
+        if (n) notes.set(n.id, { ...n, content: a.content as string, updated_at: now() });
+        return null;
+      }
+            case 'import_file':
+        return { kind: 'markdown', text: '# Imported note\n- [x] came from a file', data: '' };
+      case 'create_note': {
+        const id = `n${notes.size + 1}`;
+        const n = { ...[...notes.values()][0], id, content: (a.content as string) ?? '', updated_at: now() };
+        notes.set(id, n);
+        return n;
+      }
       case 'set_note_on_top':
       case 'close_note':
       case 'open_note':
@@ -77,7 +90,9 @@ export function installMockTauri() {
       case 'read_image':
         return window.__pinImages?.[(a.path as string) ?? ''] ?? '';
       case 'export_note':
-        (window as unknown as { __lastExport: unknown }).__lastExport = a;
+      case 'export_pdf':
+      case 'export_file':
+        (window as unknown as { __lastExport: unknown }).__lastExport = { cmd, ...a };
         return null;
       case 'plugin:dialog|save':
         return `/Users/you/Desktop/${((a.options as { defaultPath?: string })?.defaultPath) ?? 'note.md'}`;

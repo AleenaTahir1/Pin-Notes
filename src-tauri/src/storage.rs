@@ -341,6 +341,14 @@ impl NotesStorage {
     }
 }
 
+/// Write an exported file (e.g. a Word document) to a path the user picked.
+pub fn write_export(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if bytes.is_empty() {
+        return Err("Nothing to save".into());
+    }
+    fs::write(path, bytes).map_err(|e| e.to_string())
+}
+
 /// The file name inside `images/` if `path` is a safe `images/<file>` path
 /// (no folders, no `..`), else None.
 pub fn image_name(path: &str) -> Option<&str> {

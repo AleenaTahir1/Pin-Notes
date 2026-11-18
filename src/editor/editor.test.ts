@@ -286,4 +286,38 @@ describe('save as', () => {
     expect(html).not.toContain('<script>x');
     expect(html).toContain('<title>Meeting notes</title>');
   });
+  it('PDF page is laid out for paper and keeps colours', async () => {
+    const { noteToHtmlPage } = await import('./exportNote');
+    const page = noteToHtmlPage(md, (p) => p, '#c8e6c9', true);
+    expect(page).toContain('print-color-adjust: exact');
+    expect(page).toContain('footer { display: none; }');
+    expect(page).toContain('border-top: 6px solid #c8e6c9');
+    expect(noteToHtmlPage(md, (p) => p)).not.toContain('print-color-adjust');
+  });
+  it('Word runs keep bold, highlight colours, code and pictures', async () => {
+    const { inlinePieces } = await import('./docx');
+    expect(inlinePieces('Book =={pink}**big** room== now')).toEqual([
+      { text: 'Book ' },
+      { text: 'big', mark: 'F8BBD9', bold: true },
+      { text: ' room', mark: 'F8BBD9' },
+      { text: ' now' },
+    ]);
+    expect(inlinePieces('a `x*y*z` ![cat](images/c.png) ~~old~~ *it*')).toEqual([
+      { text: 'a ' },
+      { text: 'x*y*z', code: true },
+      { text: ' ' },
+      { image: 'images/c.png', alt: 'cat' },
+      { text: ' ' },
+      { text: 'old', strike: true },
+      { text: ' ' },
+      { text: 'it', italic: true },
+    ]);
+  });
+  it('Word document is a valid .docx (zip) file', async () => {
+    const { noteToDocx } = await import('./docx');
+    const b64 = await noteToDocx(md + '\n中文笔记', () => undefined);
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    expect(String.fromCharCode(bytes[0], bytes[1])).toBe('PK');
+    expect(bytes.length).toBeGreaterThan(2000);
+  });
 });

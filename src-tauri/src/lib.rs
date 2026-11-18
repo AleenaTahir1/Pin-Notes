@@ -1,6 +1,8 @@
 mod commands;
 mod edge_dock;
 mod hotkey;
+mod import;
+mod pdf;
 mod i18n;
 mod settings;
 mod storage;
@@ -35,6 +37,8 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None::<Vec<&str>>))
+        .manage(pdf::PrintPages::default())
+        .register_uri_scheme_protocol(pdf::SCHEME, pdf::serve)
         .manage(NotesStorage::new())
         .manage(SettingsStore::new())
         .manage(edge_dock::DockedHidden::default())
@@ -61,6 +65,10 @@ pub fn run() {
             get_data_dir,
             read_image,
             export_note,
+            export_file,
+            export_pdf,
+            import_file,
+            set_note_content,
             edge_dock::snap_note_to_edge,
             edge_dock::reveal_docked_note,
         ])

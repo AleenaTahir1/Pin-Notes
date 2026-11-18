@@ -123,6 +123,16 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     };
   }, [setSize]);
 
+  // Renamed from the notes list: show the new text straight away.
+  useEffect(() => {
+    const unlistenP = getCurrentWindow().listen<string>('note-content-changed', ({ payload }) => {
+      useNoteStore.setState((s) => (s.note ? { note: { ...s.note, content: payload } } : {}));
+    });
+    return () => {
+      unlistenP.then((un) => un()).catch(() => {});
+    };
+  }, []);
+
   // Only poll for external (Obsidian) edits when a vault is actually connected.
   // When it isn't (the common case) nothing external changes the note, so we skip
   // the per-window polling entirely to save CPU/battery.
@@ -557,7 +567,7 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
             )}
           </div>
 
-          {/* RIGHT: find, more (save as, text size), keep on top, minimize, close */}
+          {/* RIGHT: find, keep on top, more (save as, text size), minimize, close */}
           <div className="titlebar-right">
             <button
               className="titlebar-btn find-btn"
@@ -570,6 +580,20 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
+              </svg>
+            </button>
+            <button
+              className={`titlebar-btn ontop-btn ${onTop ? 'active' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleToggleOnTop();
+              }}
+              title={onTop ? t('note.keepingOnTop') : t('note.keepOnTop')}
+              aria-pressed={onTop}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill={onTop ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 17v5" />
+                <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
               </svg>
             </button>
             <div className="more-wrap">
@@ -601,20 +625,6 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                 )}
               </AnimatePresence>
             </div>
-            <button
-              className={`titlebar-btn ontop-btn ${onTop ? 'active' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleToggleOnTop();
-              }}
-              title={onTop ? t('note.keepingOnTop') : t('note.keepOnTop')}
-              aria-pressed={onTop}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill={onTop ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 17v5" />
-                <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
-              </svg>
-            </button>
             <button
               className="titlebar-btn minimize-btn"
               onClick={(e) => {

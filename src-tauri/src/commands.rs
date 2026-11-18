@@ -93,6 +93,48 @@ pub async fn export_note(
     storage.export_note(std::path::Path::new(&path), &contents, images_folder.as_deref(), &images)
 }
 
+/// Save a binary export (Word .docx) the frontend built, to a file the user picked.
+#[tauri::command]
+pub async fn export_file(path: String, data_base64: String) -> Result<(), String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data_base64.as_bytes())
+        .map_err(|e| e.to_string())?;
+    crate::storage::write_export(std::path::Path::new(&path), &bytes)
+}
+
+/// Save a note as a PDF: `html` is the finished page, printed by the system web engine.
+/// `source` (the note itself) is kept inside the PDF so Open file can bring it back.
+#[tauri::command]
+pub async fn export_pdf(app: AppHandle, path: String, html: String, source: Option<String>) -> Result<(), String> {
+    crate::pdf::export(app, path.clone(), html).await?;
+    if let Some(source) = source {
+        // The PDF itself is fine without it; only reopening would be less exact.
+        if let Err(e) = crate::import::embed_in_pdf(std::path::Path::new(&path), &source) {
+            eprintln!("[Pin Notes] Could not keep the note inside the PDF: {e}");
+        }
+    }
+    Ok(())
+}
+
+/// Open a file (.pdf, .docx, .html, .md, .txt) as a note; see import.rs.
+#[tauri::command]
+pub async fn import_file(storage: State<'_, NotesStorage>, path: String) -> Result<crate::import::Imported, String> {
+    crate::import::import_file(&storage, std::path::Path::new(&path))
+}
+
+/// Replace a note's text from outside its window (renaming it from the notes list) and
+/// tell the open window, if any, to show the new text.
+#[tauri::command]
+pub async fn set_note_content(app: AppHandle, storage: State<'_, NotesStorage>, id: String, content: String) -> Result<(), String> {
+    let mut note = storage.get_note(&id)?.ok_or("Note not found")?;
+    note.content = content.clone();
+    storage.update_note(note)?;
+    use tauri::Emitter;
+    let _ = app.emit_to(note_label(&id).as_str(), "note-content-changed", content);
+    Ok(())
+}
+
 /// The folder notes (and their `images/`) live in, so the editor can show images.
 #[tauri::command]
 pub fn get_data_dir(storage: State<'_, NotesStorage>) -> Result<String, String> {

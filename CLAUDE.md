@@ -29,7 +29,8 @@ PinNotes is a Windows sticky notes app built with **Tauri 2.0** (Rust backend + 
 - `editor/highlight.ts` — apply/remove highlight transactions for the selection strip
 - `editor/images.ts` — pasted pictures: saved via `save_image` into `<data dir>/images/`, stored as `![](images/<file>)`, shown with an image widget (asset protocol)
 - `editor/find.ts` — find in note (custom @codemirror/search panel, Ctrl/Cmd+F, title-bar magnifier)
-- `editor/exportNote.ts` — Save as (.html with embedded pictures, .md with an images folder, .txt) and copy with pictures (HTML on the clipboard)
+- `editor/exportNote.ts` — Save as (.pdf via `export_pdf`, .docx via `editor/docx.ts`, .html with embedded pictures, .md with an images folder, .txt) and copy with pictures (HTML on the clipboard)
+- `editor/docx.ts` — Word export (lazy-loaded `docx` library)
 - `components/MoreMenu.tsx` — the ⋯ menu (Save as, text size)
 - `dev/mockTauri.ts` — in-memory fake backend so `npm run dev` works in a plain browser
 - `types.ts` — shared interfaces (`Note`), color constants (`NOTE_COLORS`, `HIGHLIGHTER_COLORS`)
@@ -40,6 +41,7 @@ PinNotes is a Windows sticky notes app built with **Tauri 2.0** (Rust backend + 
 - `commands.rs` — IPC command handlers (`create_note`, `update_note`, `delete_note`, `get_notes`, etc.)
 - `storage.rs` — notes in memory (`Mutex`), flushed to disk by a background writer every 400ms (atomic temp-file + rename, previous file kept as `.bak`, damaged files moved aside and the `.bak` used). `update_note` only takes window-owned fields (content, color, font, size); position/visibility/pin/on-top are app-owned
 - `window.rs` — Creates frameless, transparent windows for notes (skip taskbar, per-note always-on-top, position tracked on move, pulled back on-screen) and the notes list; new notes spawn near the cursor
+- `pdf.rs` — Save as PDF: renders the note page in a hidden window (`pinprint://` scheme) and prints it with the system web engine (WebView2 `PrintToPdf` / WebKit print operation)
 - `sync.rs` — two-way Obsidian vault sync (`.md` files with front-matter)
 - `hotkey.rs` — Global shortcut registration (Ctrl+Alt+P = new note, Ctrl+Alt+L = notes list)
 - `tray.rs` — System tray with menu (New Note, Notes List, Show All, Quit)
@@ -66,4 +68,4 @@ Data stored at: `%APPDATA%\pinnotes\Pin Notes\data\notes.json` (Windows), `~/Lib
 
 ## Releases
 
-Every push to `main` runs `.github/workflows/release.yml`, which bumps the version and publishes an update that the in-app updater installs for all users. Work on a branch; only push/merge to `main` when you mean to ship.
+Every push to `main` runs `.github/workflows/release.yml`, which bumps the version and publishes an update that the in-app updater installs for all users. Work on a branch. Never push or merge to `main` until the owner has tested the build herself and said to ship.
