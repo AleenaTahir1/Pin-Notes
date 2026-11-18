@@ -34,6 +34,12 @@ pub struct Note {
     /// Float above other windows (the default) or behave like a normal window.
     #[serde(default = "default_true")]
     pub always_on_top: bool,
+    /// When to pop this note up (unix seconds). Cleared when it fires.
+    #[serde(default)]
+    pub reminder_at: Option<i64>,
+    /// A reminder fired and hasn't been dismissed yet: the note shows its banner.
+    #[serde(default)]
+    pub reminder_ringing: bool,
 }
 
 impl Note {
@@ -54,6 +60,8 @@ impl Note {
             font: String::new(),
             font_size: 0,
             always_on_top: true,
+            reminder_at: None,
+            reminder_ringing: false,
         }
     }
 }

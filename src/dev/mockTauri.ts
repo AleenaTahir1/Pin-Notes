@@ -36,6 +36,11 @@ export function installMockTauri() {
   if (location.search.includes('whatsnew')) {
     localStorage.setItem('pinnotes-seen-version', '1.0.10');
   }
+  // ?ringing shows a note whose reminder just went off.
+  if (location.search.includes('ringing')) {
+    const n = notes.get('todo');
+    if (n) notes.set('todo', { ...n, reminder_ringing: true });
+  }
   mockWindows('main');
   mockIPC((cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>;
@@ -62,6 +67,16 @@ export function installMockTauri() {
         const n = { ...[...notes.values()][0], id, content: (a.content as string) ?? '', updated_at: now() };
         notes.set(id, n);
         return n;
+      }
+      case 'set_note_reminder': {
+        const n = notes.get(a.id as string);
+        if (n) notes.set(n.id, { ...n, reminder_at: (a.at as number | null) ?? null, reminder_ringing: false });
+        return null;
+      }
+      case 'dismiss_reminder': {
+        const n = notes.get(a.id as string);
+        if (n) notes.set(n.id, { ...n, reminder_ringing: false });
+        return null;
       }
       case 'set_note_on_top':
       case 'close_note':

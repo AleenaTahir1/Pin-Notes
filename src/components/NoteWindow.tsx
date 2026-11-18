@@ -8,6 +8,7 @@ import { NoteEditor } from './NoteEditor';
 import { ColorPicker } from './ColorPicker';
 import { MoreMenu } from './MoreMenu';
 import { saveNoteAs, type ExportFormat } from '../editor/exportNote';
+import { formatReminder } from '../editor/reminders';
 import { NOTE_FONTS, toDarkPastel, lightenColor, isDarkColor, DEFAULT_FONT_SIZE, stepFontSize, hasMarkdown } from '../types';
 import { useTheme } from '../store/theme';
 import { useI18n } from '../store/i18n';
@@ -419,6 +420,36 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     window.setTimeout(() => setToast(null), 2600);
   }, []);
 
+  // Reminders: set from the ⋯ menu; when one fires (reminders.rs) the note pops up and
+  // shows a banner until it is dismissed or snoozed.
+  const reminderAt = note?.reminder_at ?? null;
+  const ringing = !!note?.reminder_ringing;
+  const reminderWords = useMemo(() => ({ today: t('remind.today'), tomorrow: t('remind.tomorrowShort') }), [t]);
+  const setReminder = useCallback(async (at: number | null, toast = true) => {
+    if (!note) return;
+    setShowMore(false);
+    try {
+      await invoke('set_note_reminder', { id: note.id, at });
+      useNoteStore.setState((s) => (s.note ? { note: { ...s.note, reminder_at: at, reminder_ringing: false } } : {}));
+      if (toast) flash(at ? t('remind.setFor', { when: formatReminder(at, new Date(), lang, reminderWords) }) : t('remind.cleared'));
+    } catch (err) {
+      console.error('[Pin Notes] Could not set the reminder:', err);
+    }
+  }, [note, flash, t, lang, reminderWords]);
+  const dismissReminder = useCallback(async () => {
+    if (!note) return;
+    useNoteStore.setState((s) => (s.note ? { note: { ...s.note, reminder_ringing: false } } : {}));
+    await invoke('dismiss_reminder', { id: note.id }).catch(() => {});
+  }, [note]);
+  useEffect(() => {
+    const unlistenP = getCurrentWindow().listen('note-reminder', () => {
+      useNoteStore.setState((s) => (s.note ? { note: { ...s.note, reminder_at: null, reminder_ringing: true } } : {}));
+    });
+    return () => {
+      unlistenP.then((un) => un()).catch(() => {});
+    };
+  }, []);
+
   const handleSave = useCallback(async (format: ExportFormat) => {
     setShowMore(false);
     if (!note) return;
@@ -569,6 +600,21 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
 
           {/* RIGHT: find, keep on top, more (save as, text size), minimize, close */}
           <div className="titlebar-right">
+            {reminderAt && (
+              <button
+                className="titlebar-btn reminder-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMore(true);
+                }}
+                title={t('remind.badge', { when: formatReminder(reminderAt, new Date(), lang, reminderWords) })}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none" />
+                </svg>
+              </button>
+            )}
             <button
               className="titlebar-btn find-btn"
               onClick={(e) => {
@@ -618,7 +664,9 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                   <MoreMenu
                     key="more"
                     fontSize={fontSize}
+                    reminderAt={reminderAt}
                     onSave={handleSave}
+                    onRemind={(at) => setReminder(at)}
                     onSmaller={handleDecreaseFont}
                     onLarger={handleIncreaseFont}
                   />
@@ -651,6 +699,31 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
           </div>
         </div>
 
+        <AnimatePresence>
+          {ringing && (
+            <motion.div
+              className="reminder-banner"
+              role="alert"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0, rotate: [0, -2, 2, -2, 2, 0] }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.5 }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              <span className="reminder-banner-text">{t('remind.ringing')}</span>
+              <button type="button" className="reminder-banner-btn" onClick={() => setReminder(Math.floor(Date.now() / 1000) + 600)}>
+                {t('remind.snooze')}
+              </button>
+              <button type="button" className="reminder-banner-btn primary" onClick={dismissReminder}>
+                {t('remind.done')}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="note-content">
           <NoteEditor
             content={note.content}
@@ -667,9 +740,10 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
             <motion.div
               className="note-toast"
               role="status"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
+              // x keeps it centred: framer-motion owns `transform`, so CSS translateX is lost.
+              initial={{ opacity: 0, y: 8, x: '-50%' }}
+              animate={{ opacity: 1, y: 0, x: '-50%' }}
+              exit={{ opacity: 0, y: 8, x: '-50%' }}
               transition={{ duration: 0.15 }}
             >
               {toast}

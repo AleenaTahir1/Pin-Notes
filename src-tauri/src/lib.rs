@@ -3,6 +3,7 @@ mod edge_dock;
 mod hotkey;
 mod import;
 mod pdf;
+mod reminders;
 mod i18n;
 mod settings;
 mod storage;
@@ -69,6 +70,8 @@ pub fn run() {
             export_pdf,
             import_file,
             set_note_content,
+            reminders::set_note_reminder,
+            reminders::dismiss_reminder,
             edge_dock::snap_note_to_edge,
             edge_dock::reveal_docked_note,
         ])
@@ -147,6 +150,16 @@ pub fn run() {
                         Ok(false) => {}
                         Err(e) => eprintln!("[Pin Notes] Saving notes failed (will retry): {}", e),
                     }
+                });
+            }
+
+            // Reminders: check every 10 s and pop up notes that are due (also catches the
+            // ones that came due while the app was closed, right after start-up).
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_secs(10));
+                    reminders::fire_due(&handle);
                 });
             }
 

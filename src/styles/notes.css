@@ -1063,6 +1063,10 @@ html, body, #root {
     inset -2px -2px 4px #ffffff;
 }
 
+/* Reminder time in the notes list */
+.notes-list-reminder { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; color: #7c5cff; font-weight: 600; }
+[data-theme="dark"] .notes-list-reminder { color: #a892ff; }
+
 /* Rename: pencil next to delete, and the title becomes a text box. */
 .notes-list-item-rename:hover { color: #7c5cff; }
 [data-theme="dark"] .notes-list-item-rename:hover { color: #a892ff; }
@@ -1941,7 +1945,7 @@ button:active:not(:disabled) > span {
   position: absolute;
   top: calc(100% + 8px);
   right: -56px;
-  width: 196px;
+  width: 214px;
   max-width: calc(100vw - 16px);
   padding: 6px;
   border-radius: 12px;
@@ -1979,7 +1983,7 @@ button:active:not(:disabled) > span {
 .more-menu-item svg { flex: none; }
 .more-menu-item:hover { background: rgba(0, 0, 0, 0.06); }
 .more-menu-item:active { background: rgba(0, 0, 0, 0.1); transition-duration: 0s; }
-.more-menu-title { flex: 1; font-size: 18px; line-height: 1.15; }
+.more-menu-title { flex: 1; min-width: 0; font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .more-menu-ext { font-size: 14px; color: var(--text-light); }
 .more-menu-divider { height: 1px; margin: 5px 8px; background: rgba(0, 0, 0, 0.07); }
 .more-menu-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; }
@@ -2009,6 +2013,109 @@ button:active:not(:disabled) > span {
     inset -1px -1px 3px rgba(255, 255, 255, 0.6);
 }
 .more-menu-size-value { min-width: 24px; text-align: center; font-size: 17px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
+
+/* Reminder page inside the ⋯ menu */
+.more-menu-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 6px 4px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.more-menu-back:hover { background: rgba(0, 0, 0, 0.05); }
+.more-menu-reminder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(124, 92, 255, 0.1);
+  color: #6a4ce0;
+}
+.more-menu-reminder .more-menu-title { font-size: 16px; }
+.more-menu-link {
+  border: none;
+  background: transparent;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  color: #c62828;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.more-menu-link:hover { text-decoration: underline; }
+.more-menu-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px 6px 10px; }
+.more-menu-datetime {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 8px;
+  background: #f4f4f4;
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.12);
+  font: 13px system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text-dark);
+}
+.more-menu-set {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #7c5cff;
+  color: #fff;
+  font-family: var(--font-hand);
+  font-size: 16px;
+  cursor: pointer;
+}
+.more-menu-set:disabled { opacity: 0.4; cursor: default; }
+
+/* Bell in the title bar while a reminder is set */
+.titlebar-btn.reminder-btn { color: #7c5cff; }
+.titlebar-btn.reminder-btn:hover { color: #5b3df0; }
+
+/* Banner when a reminder fires */
+.reminder-banner {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 10px 0;
+  padding: 7px 8px 7px 12px;
+  border-radius: 12px;
+  background: #7c5cff;
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(124, 92, 255, 0.35);
+  font-family: var(--font-hand);
+  -webkit-app-region: no-drag;
+}
+.reminder-banner-text { flex: 1; font-size: 18px; font-weight: 700; }
+.reminder-banner-btn {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.reminder-banner-btn:hover { background: rgba(255, 255, 255, 0.3); }
+.reminder-banner-btn.primary { background: #fff; color: #5b3df0; }
+.reminder-banner-btn.primary:hover { background: #f1edff; }
+
+[data-theme="dark"] .more-menu-back { color: #f1f1f5; }
+[data-theme="dark"] .more-menu-back:hover { background: rgba(255, 255, 255, 0.07); }
+[data-theme="dark"] .more-menu-reminder { background: rgba(168, 146, 255, 0.16); color: #c9bbff; }
+[data-theme="dark"] .more-menu-datetime { background: #34343c; color: #f1f1f5; color-scheme: dark; }
+[data-theme="dark"] .titlebar-btn.reminder-btn { color: #a892ff; }
 
 .note-toast {
   position: absolute;

@@ -18,6 +18,10 @@ export interface Note {
   font_size?: number;
   // Float above other windows (default) or behave like a normal window.
   always_on_top?: boolean;
+  // Reminder time (unix seconds); cleared when it fires.
+  reminder_at?: number | null;
+  // A reminder fired and hasn't been dismissed: the note shows its banner.
+  reminder_ringing?: boolean;
 }
 
 // Does this note contain markdown worth a preview toggle? Plain notes return false,

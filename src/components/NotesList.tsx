@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { noteListTitle, openFileAsNote, renameNote } from '../editor/importNote';
+import { formatReminder } from '../editor/reminders';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Note, NoteTemplate, NOTE_TEMPLATES, applyTemplatePlaceholders } from '../types';
@@ -521,6 +522,15 @@ export function NotesList() {
                   )}
                   <div className="notes-list-item-date">
                     {note.is_pinned && <span className="notes-list-pin-label">{t('notesList.pinned')}</span>}
+                    {note.reminder_at ? (
+                      <span className="notes-list-reminder" title={t('remind.badge', { when: formatReminder(note.reminder_at, new Date(), lang, { today: t('remind.today'), tomorrow: t('remind.tomorrowShort') }) })}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" fill="none" stroke="currentColor" strokeWidth="2" />
+                        </svg>
+                        {formatReminder(note.reminder_at, new Date(), lang, { today: t('remind.today'), tomorrow: t('remind.tomorrowShort') })}
+                      </span>
+                    ) : null}
                     {formatDate(note.updated_at)}
                   </div>
                 </div>
