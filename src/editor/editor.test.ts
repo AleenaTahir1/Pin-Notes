@@ -119,6 +119,38 @@ describe('highlighting', () => {
     const spec = removeHighlight(s)!;
     expect(s.update(spec).state.doc.toString()).toBe('x keep y');
   });
+  // Every "==" must be a real highlight marker, never raw text on screen.
+  const allParsed = (doc: string) => {
+    const tree = ensureSyntaxTree(stateOf(doc, 0), doc.length, 5000)!;
+    let marks = 0;
+    tree.iterate({ enter: (n) => void (n.name === 'HighlightMark' && marks++) });
+    return marks === (doc.match(/==/g) ?? []).length;
+  };
+  const chain = (doc: string, ...steps: [number, number, 'pink' | 'yellow' | 'purple' | 'green' | 'blue'][]) =>
+    steps.reduce((d, [f, t, c]) => apply(d, f, t, c as 'pink'), doc);
+  it('recolouring half a word stays one highlight (no ==== or {green}{blue})', () => {
+    const once = apply('Client2', 1, 4, 'pink'); // C=={pink}lie==nt2
+    expect(once).toBe('C=={pink}lie==nt2');
+    expect(allParsed(once)).toBe(true);
+    const again = chain(once, [10, 17, 'purple' as 'pink']);
+    expect(again).toBe('C=={purple}lient2==');
+    expect(allParsed(again)).toBe(true);
+  });
+  it('highlights side by side both still work', () => {
+    const d = chain('Client2:', [0, 6, 'green' as 'pink'], [17, 19, 'blue' as 'pink']);
+    expect(d).toBe('=={green}Client===={blue}2:==');
+    expect(allParsed(d)).toBe(true);
+  });
+  it('never splits bold, code or a checkbox', () => {
+    expect(apply('**Client2:**', 1, 2)).toBe('=={pink}**Client2:**==');
+    expect(apply('a `code` b', 4, 6)).toBe('a =={pink}`code`== b');
+    expect(apply('- [ ] milk', 3, 10)).toBe('- [ ] =={pink}milk==');
+    expect(allParsed(apply('# Client2:', 9, 10))).toBe(true);
+  });
+  it('the eraser repairs broken highlight text from older versions', () => {
+    const s = stateOf('**===={green}{blue}Client2:**==', 0, 31);
+    expect(s.update(removeHighlight(s)!).state.doc.toString()).toBe('**Client2:**');
+  });
 });
 
 describe('live preview view', () => {

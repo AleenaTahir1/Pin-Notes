@@ -19,10 +19,22 @@ const Highlight: MarkdownConfig = {
     {
       name: 'Highlight',
       parse(cx, next, pos) {
-        // "==" but not "===" (and not the tail of a longer run)
-        if (next !== 61 || cx.char(pos + 1) !== 61 || cx.char(pos + 2) === 61 || cx.char(pos - 1) === 61) return -1;
+        if (next !== 61 || cx.char(pos + 1) !== 61) return -1;
+        // Two highlights side by side: "=={blue}a===={pink}b==". The first "==" of the
+        // "====" only closes, the second only opens (it always carries a colour tag).
+        if (cx.char(pos + 2) === 61 && cx.char(pos + 3) === 61 && cx.char(pos + 4) === 123 && cx.char(pos - 1) !== 61) {
+          return cx.addDelimiter(HighlightDelim, pos, pos + 2, false, !/\s|^$/.test(cx.slice(pos - 1, pos)));
+        }
+        if (cx.char(pos - 1) === 61 && cx.char(pos - 2) === 61 && cx.char(pos - 3) !== 61 && cx.char(pos + 2) === 123) {
+          return cx.addDelimiter(HighlightDelim, pos, pos + 2, true, false);
+        }
+        // Otherwise "==" but not "===" (and not the tail of a longer run)
+        if (cx.char(pos + 2) === 61 || cx.char(pos - 1) === 61) return -1;
         const before = cx.slice(pos - 1, pos);
-        const after = cx.slice(pos + 2, pos + 3);
+        // A colour tag (`=={pink}`) is part of the opener: judge by the text after it,
+        // or highlights that start mid-word (after a letter) would never be recognised.
+        const tag = /^\{\w+\}/.exec(cx.slice(pos + 2, Math.min(cx.end, pos + 24)));
+        const after = cx.slice(pos + 2 + (tag ? tag[0].length : 0), pos + 3 + (tag ? tag[0].length : 0));
         const sBefore = /\s|^$/.test(before);
         const sAfter = /\s|^$/.test(after);
         const pBefore = Punctuation.test(before);
@@ -31,7 +43,8 @@ const Highlight: MarkdownConfig = {
           HighlightDelim,
           pos,
           pos + 2,
-          !sAfter && (!pAfter || sBefore || pBefore),
+          // With a colour tag the "==" can only be an opener, so text right after it is enough.
+          !sAfter && (!!tag || !pAfter || sBefore || pBefore),
           !sBefore && (!pBefore || sAfter || pAfter),
         );
       },
