@@ -87,7 +87,7 @@ export function saveImageBytes(bytes: Uint8Array, ext: string): Promise<string> 
 
 /** Save an image file and put it in the note at the caret, on its own line. */
 export async function insertImage(view: EditorView, file: Blob): Promise<void> {
-  const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'png');
+  const ext = (file.type.split('/')[1] || (file as File).name?.split('.').pop()?.toLowerCase() || 'png').replace('jpeg', 'jpg').replace('svg+xml', 'png');
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const path = await saveImageBytes(bytes, ext);
@@ -123,3 +123,34 @@ export const pasteImages = EditorView.domEventHandlers({
     return true;
   },
 });
+
+const isImageFile = (f: File) => f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name);
+
+/**
+ * Drag picture files (from Finder, Explorer, the desktop or a browser) onto a note to
+ * put them in it where they are dropped. Other drops (text) work as before.
+ */
+export const dropImages = EditorView.domEventHandlers({
+  dragover(event) {
+    if (Array.from(event.dataTransfer?.items ?? []).some((i) => i.kind === 'file')) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+      return true;
+    }
+    return false;
+  },
+  drop(event, view) {
+    const files = Array.from(event.dataTransfer?.files ?? []).filter(isImageFile);
+    if (!files.length) return false;
+    event.preventDefault();
+    if (view.state.readOnly) return true;
+    const pos = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
+    view.dispatch({ selection: { anchor: pos } });
+    view.focus();
+    void (async () => {
+      for (const file of files) await insertImage(view, file);
+    })();
+    return true;
+  },
+});
+

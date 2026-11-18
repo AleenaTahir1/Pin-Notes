@@ -7,7 +7,7 @@ import { HighlighterColor } from '../types';
 import { noteMarkdown } from '../editor/markdown';
 import { livePreview, previewFacet } from '../editor/livePreview';
 import { applyHighlight, removeHighlight } from '../editor/highlight';
-import { pasteImages } from '../editor/images';
+import { dropImages, pasteImages } from '../editor/images';
 import { copyWithImages } from '../editor/exportNote';
 import { findInNote, toggleFind } from '../editor/find';
 import { useI18n, type MessageKey } from '../store/i18n';
@@ -103,6 +103,7 @@ export function NoteEditor({
           noteMarkdown(),
           livePreview,
           pasteImages,
+          dropImages,
           copyWithImages,
           findInNote,
           scrollRoom,

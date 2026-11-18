@@ -92,6 +92,9 @@ pub fn create_note_window(app: &AppHandle, note: &Note, focus: bool) -> Result<(
         // macOS: a click on a note that isn't focused presses the button right away
         // instead of only activating the window (which made buttons need two clicks).
         .accept_first_mouse(true)
+        // Let the page get drag and drop itself: picture files dropped on a note become
+        // pictures in it (src/editor/images.ts), and dragging text works on Windows too.
+        .disable_drag_drop_handler()
         .resizable(true)
         // Start hidden — the frontend reveals the window once the note has painted, so it
         // opens smoothly instead of flashing an empty transparent window first.
