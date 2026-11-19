@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Pin Notes: free sticky notes that stay on top (Windows and macOS)</title>
-<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights and markdown as you type. Local, no account, about 5 MB." />
+<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights, pictures, reminders and Save as PDF or Word. Local, no account, about 5 MB." />
 <link rel="canonical" href="https://aleenatahir1.github.io/Pin-Notes/" />
 <link rel="icon" type="image/png" href="assets/img/favicon.png" />
 <link rel="apple-touch-icon" href="assets/img/logo-180.png" />
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Pin Notes" />
 <meta property="og:title" content="Pin Notes: sticky notes that stay on top" />
-<meta property="og:description" content="Free, open source floating sticky notes for Windows and macOS. Checklists, highlights and markdown as you type. No account." />
+<meta property="og:description" content="Free, open source floating sticky notes for Windows and macOS. Checklists, highlights, pictures, reminders and Save as PDF or Word. No account." />
 <meta property="og:url" content="https://aleenatahir1.github.io/Pin-Notes/" />
 <meta property="og:image" content="https://aleenatahir1.github.io/Pin-Notes/assets/img/og.png" />
 <meta property="og:image:width" content="1280" />
@@ -30,8 +30,8 @@
   "name": "Pin Notes",
   "operatingSystem": "Windows 10, Windows 11, macOS 10.15 or later",
   "applicationCategory": "ProductivityApplication",
-  "description": "Free, open source floating sticky notes that stay on top of other windows, with checklists, highlights and live markdown.",
-  "softwareVersion": "1.1.0",
+  "description": "Free, open source floating sticky notes that stay on top of other windows, with checklists, highlights, pictures, reminders, find and Save as PDF or Word.",
+  "softwareVersion": "1.3.0",
   "license": "https://opensource.org/licenses/MIT",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "downloadUrl": "https://github.com/AleenaTahir1/Pin-Notes/releases/latest",
@@ -179,6 +179,7 @@ footer a:hover { color: var(--ink); }
   <nav class="nav" aria-label="Main">
     <a class="brand" href="./"><img src="assets/img/logo-180.png" alt="" width="44" height="44" />Pin Notes</a>
     <div class="nav-links">
+      <a class="hide-sm" href="#new">What's new</a>
       <a class="hide-sm" href="#features">Features</a>
       <a class="hide-sm" href="#faq">FAQ</a>
       <a href="https://github.com/AleenaTahir1/Pin-Notes">GitHub</a>
@@ -188,9 +189,9 @@ footer a:hover { color: var(--ink); }
 
   <header class="hero" id="download">
     <div>
-      <span class="eyebrow"><b>New</b> Version 1.1.0 with a smoother editor</span>
+      <span class="eyebrow"><b>New</b> Reminders, pictures and Save as PDF</span>
       <h1>Sticky notes that <span class="mark">stay on top.</span></h1>
-      <p class="lede">Free, open source floating notes for Windows and macOS. Write checklists, highlights and headings as you type, and keep the note above your other windows while you work.</p>
+      <p class="lede">Free, open source floating notes for Windows and macOS. Write checklists, highlights and headings as you type, paste in pictures, set a reminder, and keep the note above your other windows while you work.</p>
       <div class="cta">
         <a class="btn primary" data-dl="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
@@ -219,6 +220,43 @@ footer a:hover { color: var(--ink); }
       <source src="assets/video/pin-notes.mp4" type="video/mp4" />
     </video>
   </div>
+
+  <section id="new">
+    <h2>New: reminders, pictures and Save as.</h2>
+    <p class="section-sub">The latest update in one look. Pin Notes installs it for you, so you already have it if the app is open.</p>
+    <div class="features">
+      <article class="feature">
+        <h3>Reminders that pop up</h3>
+        <p>Pick a time and the note jumps in front of everything when it's due, even if you hid it. Snooze it or tick it done.</p>
+        <div class="shot"><img src="assets/img/note-reminder.webp" alt="A pink note showing a purple Reminder banner with In 10 min and Done buttons" loading="lazy" /></div>
+      </article>
+      <article class="feature">
+        <h3>In an hour, tonight or any day</h3>
+        <p>Open the ⋯ menu, choose Remind me, and pick a quick time or your own date. A small bell shows when one is set.</p>
+        <div class="shot"><img src="assets/img/note-remind-menu.webp" alt="The Remind me menu with In 1 hour, This evening, Tomorrow and Pick a date and time" loading="lazy" /></div>
+      </article>
+      <article class="feature">
+        <h3>Save as PDF, Word and more</h3>
+        <p>Save any note as a PDF, a Word document, a web page, Markdown or plain text, in any folder you pick. <kbd>Ctrl</kbd> <kbd>S</kbd> opens the menu.</p>
+        <div class="shot"><img src="assets/img/note-saveas.webp" alt="The ⋯ menu listing PDF, Word document, Web page, Markdown and Plain text" loading="lazy" /></div>
+      </article>
+      <article class="feature">
+        <h3>Paste or drop pictures</h3>
+        <p>Screenshots go straight into a note with <kbd>Ctrl</kbd> <kbd>V</kbd>, like in Word, or drag picture files onto it. Copy a note and the pictures come along.</p>
+        <div class="shot"><img src="assets/img/note-picture.webp" alt="A green note with a pasted terminal screenshot" loading="lazy" /></div>
+      </article>
+      <article class="feature">
+        <h3>Find in a note</h3>
+        <p>Press <kbd>Ctrl</kbd> <kbd>F</kbd> or the magnifier to find a word. Every match lights up and Enter steps through them.</p>
+        <div class="shot"><img src="assets/img/note-find.webp" alt="The find bar over a grocery list with milk highlighted three times" loading="lazy" /></div>
+      </article>
+      <article class="feature">
+        <h3>Rename and open files</h3>
+        <p>Rename notes right in the list, and open a PDF, Word, web page, Markdown or text file as a new note. Notes you saved come back exactly.</p>
+        <div class="shot"><img src="assets/img/list-rename.webp" alt="The notes list renaming a note, with a reminder time and the open file button" loading="lazy" style="width:62%" /></div>
+      </article>
+    </div>
+  </section>
 
   <section id="features">
     <h2>Small app. Lots of care.</h2>
@@ -251,8 +289,8 @@ footer a:hover { color: var(--ink); }
       </article>
       <article class="feature">
         <h3>All your notes in one place</h3>
-        <p>Search, pin favourites to the top, start from templates, and reopen any note you closed.</p>
-        <div class="shot"><img src="assets/img/notes-list.webp" alt="The Pin Notes list window" loading="lazy" style="width:62%" /></div>
+        <p>Search, pin favourites to the top, see upcoming reminders, and reopen any note you closed.</p>
+        <div class="shot"><img src="assets/img/list-new.webp" alt="The Pin Notes list window with a reminder time on one note" loading="lazy" style="width:62%" /></div>
       </article>
     </div>
 
@@ -266,6 +304,9 @@ footer a:hover { color: var(--ink); }
       <div><span><b>Writes like you think.</b> Enter keeps your list going and the page follows your cursor.</span></div>
       <div><span><b>Launch at startup</b> and <b>English or Chinese</b>, from the tray menu.</span></div>
       <div><span><b>Updates itself.</b> New versions arrive with a short note about what changed.</span></div>
+      <div><span><b>Copy with pictures.</b> Select all, copy, and paste text and pictures together into Word, Google Docs or email.</span></div>
+      <div><span><b>Fits any size.</b> Make a note tiny and its buttons tuck neatly into the ⋯ menu.</span></div>
+      <div><span><b>Pictures sync too.</b> With Obsidian connected, pictures land in your vault next to the note.</span></div>
     </div>
   </section>
 
@@ -291,6 +332,14 @@ footer a:hover { color: var(--ink); }
           <li>Open it once. When macOS warns you, click Done.</li>
           <li>Go to <b>System Settings › Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li>
         </ol>
+      </details>
+      <details>
+        <summary>Can I save or share a note?</summary>
+        <p>Yes. Open the ⋯ menu (or press <kbd>Ctrl</kbd> <kbd>S</kbd>, <kbd>Cmd</kbd> <kbd>S</kbd> on Mac) and save it as a PDF, Word document, web page, Markdown or plain text, wherever you like. To bring a saved file back as a note, click the folder button in the notes list.</p>
+      </details>
+      <details>
+        <summary>Do reminders work if the note is hidden?</summary>
+        <p>Yes. When the time comes, the note pops up in front of your other windows with a reminder banner, even if you hid it or tucked it into the screen edge. If Pin Notes was closed, the note pops up as soon as it starts.</p>
       </details>
       <details>
         <summary>Which systems does it run on?</summary>
