@@ -222,7 +222,7 @@ footer a:hover { color: var(--ink); }
           <a role="menuitem" data-dl="win" data-os="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg><span><b>Windows</b><small>Windows 10 and 11</small></span></a>
           <a role="menuitem" data-dl="mac-arm" data-os="mac" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Apple chip</b><small>M1, M2, M3, M4</small></span></a>
           <a role="menuitem" data-dl="mac-intel" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Intel chip</b><small>Older Macs</small></span></a>
-          <div class="foot"><span data-downloads-short>560+ downloads</span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
+          <div class="foot"><span data-downloads-short>2,900+ downloads</span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
         </div>
       </div>
     </div>
@@ -244,7 +244,7 @@ footer a:hover { color: var(--ink); }
         </a>
       </div>
       <p class="mac-links">Mac with Apple chip (M1 to M4) uses the button above. <a data-dl="mac-intel" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">Intel Mac version</a></p>
-      <div class="meta"><span data-downloads>560+ downloads</span><span>Free</span><span>Open source (MIT)</span><span>About 5 MB</span><span>No account</span><span>Updates itself</span></div>
+      <div class="meta"><span data-downloads>2,900+ downloads</span><span>Free</span><span>Open source (MIT)</span><span>About 5 MB</span><span>No account</span><span>Updates itself</span></div>
     </div>
 
     <div class="stack" aria-hidden="true">
@@ -414,7 +414,7 @@ footer a:hover { color: var(--ink); }
 // reached, the buttons keep linking to the latest release page.
 (function () {
   var isMac = /Mac/.test(navigator.platform || navigator.userAgent);
-  // Live download count (Windows and Mac installers across every release) and stars.
+  // Live download count (every release file, the same total as the shields.io badge) and stars.
   // Remembered for 3 hours so repeat visits don't use up GitHub's 60-an-hour limit;
   // the numbers already in the page stay if GitHub can't be reached.
   var fmt = function (n) { return n.toLocaleString("en-US"); };
@@ -426,20 +426,20 @@ footer a:hover { color: var(--ink); }
     if (c.stars) document.querySelectorAll("[data-stars]").forEach(function (el) { el.textContent = fmt(c.stars); });
   };
   var cached = null;
-  try { cached = JSON.parse(localStorage.getItem("pn-counts") || "null"); } catch (e) {}
+  try { cached = JSON.parse(localStorage.getItem("pn-counts-all") || "null"); } catch (e) {}
   if (cached) show(cached);
   if (!cached || Date.now() - cached.at > 3 * 3600 * 1000) {
     var counts = { at: Date.now(), downloads: 0, stars: 0 };
     var save = function () {
       show(counts);
-      try { localStorage.setItem("pn-counts", JSON.stringify(counts)); } catch (e) {}
+      try { localStorage.setItem("pn-counts-all", JSON.stringify(counts)); } catch (e) {}
     };
     Promise.all([
       fetch("https://api.github.com/repos/AleenaTahir1/Pin-Notes/releases?per_page=100").then(function (r) { return r.ok ? r.json() : null; }),
       fetch("https://api.github.com/repos/AleenaTahir1/Pin-Notes").then(function (r) { return r.ok ? r.json() : null; }),
     ]).then(function (res) {
       (res[0] || []).forEach(function (rel) {
-        rel.assets.forEach(function (a) { if (/\.(exe|msi|dmg)$/.test(a.name)) counts.downloads += a.download_count; });
+        rel.assets.forEach(function (a) { counts.downloads += a.download_count; });
       });
       if (res[1] && typeof res[1].stargazers_count === "number") counts.stars = res[1].stargazers_count;
       if (counts.downloads || counts.stars) save();
