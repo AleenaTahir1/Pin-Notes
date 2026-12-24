@@ -4,11 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Pin Notes: free sticky notes that stay on top (Windows and macOS)</title>
-<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights, pictures, reminders and Save as PDF or Word. Local, no account, about 5 MB." />
+<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights, pictures, reminders and Save as PDF or Word. Local, no account, 6 to 8 MB." />
 <link rel="canonical" href="https://aleenatahir1.github.io/Pin-Notes/" />
 <link rel="icon" type="image/png" href="assets/img/favicon.png" />
 <link rel="apple-touch-icon" href="assets/img/logo-180.png" />
-<meta name="theme-color" content="#F6F0E4" />
+<meta name="theme-color" content="#FFD93D" />
 
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Pin Notes" />
@@ -39,321 +39,424 @@
   "author": { "@type": "Person", "name": "Aleena Tahir", "url": "https://aleenatahir.me" }
 }
 </script>
+<link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+<script>document.documentElement.classList.add("wait");</script>
+<script src="assets/js/gsap.min.js" defer></script>
+<script src="assets/js/ScrollTrigger.min.js" defer></script>
+<script src="assets/js/SplitText.min.js" defer></script>
+<script src="assets/js/lenis.min.js" defer></script>
+<script src="assets/js/motion.js" defer></script>
 
 <style>
-@font-face { font-family: "Caveat"; src: url(assets/fonts/caveat-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Caveat"; src: url(assets/fonts/caveat-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Bricolage"; src: url(assets/fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Manrope"; src: url(assets/fonts/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
 
 :root {
-  --paper: #F6F0E4;
-  --card: #FFFDF8;
-  --ink: #2A2520;
-  --ink-soft: #5E554B;
-  --mute: #8C8276;
-  --line: rgba(42, 37, 32, 0.1);
-  --yellow: #FFE873;
-  --pin: #E2453C;
-  --green: #43A047;
-  --hand: "Caveat", "Patrick Hand", cursive;
+  --bg: #FBFAF6;
+  --ink: #1C1810;
+  --soft: #5A5245;
+  --line: rgba(28, 24, 16, 0.14);
+  --yellow: #FFD93D;
+  --pink: #FFB8D2;
+  --blue: #A9CBFF;
+  --green: #B4EBC5;
+  --peach: #FFCFA3;
+  --lilac: #D9C8FF;
+  --display: "Bricolage", "Arial Black", system-ui, sans-serif;
   --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r: 36px;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--body);
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  background-image:
-    radial-gradient(900px 600px at 15% 0%, #FFF3B8aa, transparent 70%),
-    radial-gradient(800px 600px at 95% 25%, #FFE1EE99, transparent 70%),
-    radial-gradient(rgba(60, 45, 30, 0.06) 1px, transparent 1.2px);
-  background-size: auto, auto, 26px 26px;
-}
-img { display: block; max-width: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body { background: var(--bg); color: var(--ink); font: 500 17px/1.5 var(--body); -webkit-font-smoothing: antialiased; padding: 14px; overflow-x: clip; }
+img, video { display: block; max-width: 100%; height: auto; }
+/* room for letter tails while lines slide in */
+.line-mask { padding-bottom: 0.2em; margin-bottom: -0.2em; }
 a { color: inherit; }
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-
-/* nav */
-.nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--hand); font-weight: 700; font-size: 34px; }
-.brand img { width: 44px; height: 44px; }
-.nav-links { display: flex; align-items: center; gap: 22px; font-weight: 600; font-size: 15px; }
-.nav-links a { text-decoration: none; color: var(--ink-soft); }
-.nav-links a:hover { color: var(--ink); }
-@media (max-width: 640px) { .nav-links { gap: 8px; } .nav-links a:not(.btn) { display: none; } .nav-links .dl-menu a { display: flex; } .nav-links .dl-menu .foot a { display: inline; } .brand { font-size: 26px; gap: 8px; white-space: nowrap; } .brand img { width: 34px; height: 34px; } }
+b { font-weight: 800; }
+section { scroll-margin-top: 90px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; }
+h2 { font-size: clamp(46px, 6.4vw, 96px); line-height: 0.92; letter-spacing: -0.05em; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.dark :focus-visible { outline-color: var(--yellow); }
+.link { font-weight: 700; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 100% 2px no-repeat; transition: background-size 0.35s var(--out); }
+.link:hover { background-size: 0 2px; background-position: 100% 100%; }
 
 /* buttons */
-.btn {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 14px 24px; border-radius: 14px;
-  font-family: var(--body); font-weight: 700; font-size: 16px; text-decoration: none;
-  transition: filter 0.12s, box-shadow 0.12s, background 0.12s;
-}
-.btn svg { width: 20px; height: 20px; flex: none; }
-.btn.primary { background: var(--ink); color: #fff; box-shadow: 0 12px 28px rgba(42, 37, 32, 0.25); }
-.btn.primary:hover { filter: brightness(1.15); }
-.btn.secondary { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 8px 20px rgba(42, 37, 32, 0.08); }
-.btn.secondary:hover { background: #fff; }
-.btn:active { filter: brightness(0.92); }
-.btn:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
-.btn.small { padding: 9px 16px; font-size: 14px; border-radius: 11px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 18px 28px; border: none; border-radius: 99px; font: 700 16.5px/1.2 var(--body); text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform 0.35s var(--out), background-color 0.2s; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.secondary { background: #fff; color: var(--ink); }
+.btn.small { padding: 12px 20px; font-size: 15px; }
+.btn:hover { transform: translateY(-3px); }
+.btn:active { transform: scale(0.97); transition-duration: 0.08s; }
+.dark .btn.primary { background: var(--yellow); color: var(--ink); }
+.dark .btn.secondary { background: #38322A; color: #fff; }
 
-/* top bar: GitHub star button and the Download menu */
-.gh-star { gap: 8px; }
-.gh-star svg { width: 17px; height: 17px; }
-.gh-star .count { padding-left: 9px; margin-left: 1px; border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+/* top bar */
+.nav { position: fixed; z-index: 50; top: 26px; left: 28px; right: 28px; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 20px; border-radius: 99px; transition: background-color 0.3s, box-shadow 0.3s; }
+.nav.solid { background: #fff; box-shadow: 0 10px 40px rgba(40, 30, 10, 0.14); }
+.brand { display: flex; align-items: center; gap: 8px; font: 800 22px/1 var(--display); letter-spacing: -0.03em; text-decoration: none; white-space: nowrap; }
+.brand img { width: 36px; height: 36px; }
+.nav-links { display: flex; align-items: center; gap: 28px; font-size: 15px; font-weight: 700; }
+.nav-links > a { text-decoration: none; }
+.nav-links > a.link { background-size: 0 2px; } .nav-links > a.link:hover { background-size: 100% 2px; background-position: 0 100%; }
+.gh-star { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
+.gh-star svg { width: 17px; height: 17px; transition: transform 0.5s var(--out); }
+.gh-star:hover svg { transform: rotate(72deg) scale(1.15); }
+.gh-star .count { font-variant-numeric: tabular-nums; }
 .dl { position: relative; }
-.dl > .btn { cursor: pointer; border: none; }
-.dl > .btn .chev { width: 14px; height: 14px; transition: transform 0.15s; }
-.dl.open > .btn .chev { transform: rotate(180deg); }
-.dl-menu {
-  position: absolute; right: 0; top: calc(100% + 10px); z-index: 50;
-  width: 290px; padding: 8px; border-radius: 16px; background: #fff;
-  box-shadow: 0 0 0 1px var(--line), 0 20px 50px rgba(42, 37, 32, 0.18);
-  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity 0.14s, transform 0.14s;
-}
-.dl.open .dl-menu { opacity: 1; transform: none; pointer-events: auto; }
-.dl-menu a {
-  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px;
-  text-decoration: none; color: var(--ink);
-}
-.nav-links .dl-menu a { color: var(--ink); }
-.dl-menu a:hover, .dl-menu a:focus-visible { background: rgba(42, 37, 32, 0.06); outline: none; }
+.dl .chev { width: 14px; height: 14px; transition: transform 0.25s var(--out); }
+.dl.open .chev { transform: rotate(180deg); }
+.dl-menu { position: absolute; right: 0; top: calc(100% + 12px); width: min(330px, calc(100vw - 40px)); padding: 10px; border-radius: 26px; background: #fff; box-shadow: 0 24px 60px rgba(40, 30, 10, 0.24); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity 0.18s, transform 0.25s var(--out), visibility 0.18s; }
+.dl.open .dl-menu { opacity: 1; visibility: visible; transform: none; }
+.dl-menu > a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 18px; text-decoration: none; transition: background-color 0.15s; }
+.dl-menu > a:hover, .dl-menu > a:focus-visible { background: #F3F0E7; }
 .dl-menu svg { width: 22px; height: 22px; flex: none; }
-.dl-menu b { display: block; font-size: 15px; }
-.dl-menu small { display: block; font-size: 12.5px; font-weight: 600; color: var(--mute); }
-.dl-menu .tag { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: rgba(67, 160, 71, 0.14); color: #2e7d32; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
-.dl-menu .foot { display: flex; justify-content: space-between; gap: 10px; margin: 6px 4px 2px; padding: 10px 8px 4px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--mute); }
-.nav-links .dl-menu .foot a { display: inline; padding: 0; color: var(--ink-soft); }
-.nav-links .dl-menu .foot a:hover { background: none; color: var(--ink); text-decoration: underline; }
-@media (max-width: 430px) { .brand { font-size: 22px; gap: 6px; } .brand img { width: 28px; height: 28px; } .nav-links .btn.small { padding: 8px 11px; gap: 6px; } .gh-star .count { padding-left: 6px; } }
-@media (max-width: 640px) { .gh-star .label { display: none; } .dl-menu { width: min(290px, calc(100vw - 32px)); } }
+.dl-menu b { display: block; white-space: nowrap; font-size: 15px; }
+.dl-menu small { display: block; font-size: 13px; color: var(--soft); font-weight: 600; }
+.dl-menu .tag { margin-left: auto; padding: 3px 10px; border-radius: 99px; background: var(--yellow); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.dl-menu .foot { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px 6px; font-size: 13px; color: var(--soft); }
 
 /* hero */
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding: 40px 0 70px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); font-size: 14px; font-weight: 700; color: var(--ink-soft); }
-.eyebrow b { color: var(--green); }
-h1 { font-family: var(--hand); font-weight: 700; font-size: clamp(58px, 8vw, 104px); line-height: 0.95; margin: 18px 0 18px; letter-spacing: -0.5px; }
-h1 .mark { background: linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 92%, transparent 92%); padding: 0 6px; }
-.lede { font-size: 20px; color: var(--ink-soft); max-width: 520px; }
-.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-.mac-links { margin-top: 12px; font-size: 14px; color: var(--mute); }
-.mac-links a { color: var(--ink-soft); font-weight: 700; }
-.meta { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
-.meta span { padding: 5px 12px; border-radius: 999px; background: rgba(42, 37, 32, 0.07); font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.hero { --h1: clamp(56px, calc((100vw - 130px) / 12.9), 170px); --room: calc(100dvh - 28px - 112px - 40px - 40px - var(--h1)); position: relative; display: grid; grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 40px 48px; min-height: max(600px, calc(100dvh - 28px)); padding: 112px 44px 40px; border-radius: 40px; background: var(--yellow); overflow: hidden; }
+h1 { grid-column: 1 / -1; font-size: var(--h1); line-height: 0.9; letter-spacing: -0.055em; }
+.hero-side { align-self: center; }
+.eyebrow { display: inline-block; margin-bottom: 14px; padding: 5px 14px; border-radius: 99px; background: rgba(28, 24, 16, 0.1); font-size: 14px; font-weight: 700; text-decoration: none; }
+.eyebrow b { margin-right: 2px; }
+.lede { font-size: 19px; line-height: 1.42; }
+.cta { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+.stats { margin-top: 20px; }
+.count-card { display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 20px; border-radius: 24px; background: rgba(255, 255, 255, 0.5); }
+.count-card strong { font: 800 42px/1 var(--display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.count-card span { font-size: 13.5px; line-height: 1.35; }
+.count-card b { display: flex; align-items: center; gap: 7px; font-size: 16px; }
+.live { width: 9px; height: 9px; border-radius: 9px; background: #1F9D4D; box-shadow: 0 0 0 0 rgba(31, 157, 77, 0.55); animation: live 2s infinite; }
+@keyframes live { 70% { box-shadow: 0 0 0 9px rgba(31, 157, 77, 0); } 100% { box-shadow: 0 0 0 0 rgba(31, 157, 77, 0); } }
+.facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; list-style: none; }
+.facts li { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.5); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.facts svg { width: 12px; height: 12px; flex: none; }
+.closing .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; }
+.closing .count-card, .closing .facts li { background: #38322A; }
+.closing .facts { margin: 0; }
+.closing .live { background: #5BD88A; }
+.note { filter: drop-shadow(0 30px 40px rgba(20, 14, 6, 0.24)) drop-shadow(0 4px 8px rgba(20, 14, 6, 0.12)); border-radius: 10px; }
+/* the whole scene always shows: it is sized to the room that is left, never cropped */
+.stage { position: relative; place-self: center; width: min(100%, max(300px, calc(var(--room) * 1.72))); aspect-ratio: 1000 / 580; }
+.stage .screen { position: absolute; left: 0; top: 0; width: 92%; border-radius: 18px; box-shadow: 0 30px 70px rgba(122, 91, 0, 0.3); }
+.stage .wrap-note { position: absolute; }
+.stage .n1 { left: 45%; top: 15%; width: 33%; }
+.stage .n2 { left: 69%; top: 47%; width: 30%; }
+.n1 img { transform: rotate(-4deg); } .n2 img { transform: rotate(5deg); }
 
-.stack { position: relative; height: 520px; }
-.stack .shot { position: absolute; border-radius: 12px; box-shadow: 0 24px 60px rgba(40, 30, 20, 0.22), 0 0 0 1px rgba(40, 30, 20, 0.06); }
-.stack .note { position: absolute; border-radius: 8px; filter: drop-shadow(0 26px 40px rgba(60, 40, 20, 0.22)) drop-shadow(0 4px 10px rgba(60, 40, 20, 0.1)); animation: float 7s ease-in-out infinite; }
-@keyframes float { 50% { transform: translateY(-8px) rotate(var(--r)); } }
-.stack .note { transform: rotate(var(--r)); }
-.pin-chip { position: absolute; z-index: 5; padding: 8px 16px; border-radius: 999px; background: var(--pin); color: #fff; font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px rgba(226, 69, 60, 0.35); white-space: nowrap; }
+/* hold the hero for its entrance, but never longer than 1.3s */
+@media (prefers-reduced-motion: no-preference) { .wait h1, .wait .hero-side, .wait .stage { animation: show 0.01s 1.3s both; } }
+@keyframes show { from { visibility: hidden; } to { visibility: visible; } }
 
-@media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; padding-top: 10px; }
-  .stack { height: 420px; }
-}
-@media (prefers-reduced-motion: reduce) { .stack .note { animation: none; } html { scroll-behavior: auto; } }
+/* demo */
+.video-card { margin-top: 14px; }
+.video-card video { width: min(100%, calc((100dvh - 60px) * 16 / 9)); height: auto; margin: 0 auto; border-radius: 40px; background: var(--yellow); }
 
-/* video */
-.video-card { position: relative; border-radius: 22px; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgba(40, 30, 20, 0.25); }
-.video-card video { display: block; width: 100%; height: auto; }
+/* on top of everything: pinned on large screens, three plain pictures otherwise */
+.desk { margin-top: 14px; border-radius: 40px; background: var(--green); overflow: hidden; }
+.desk .scene { padding: 56px 28px 40px; }
+.desk .scene + .scene { padding-top: 0; }
+.desk h2 { margin-bottom: 28px; }
+.desk .frame { position: relative; }
+.desk .frame .screen { width: 100%; border-radius: 14px; box-shadow: 0 30px 70px rgba(20, 40, 25, 0.3); }
+.desk .frame .note { position: absolute; right: -8px; bottom: -14px; width: 42%; }
+.desk .behind .screen { position: relative; z-index: 1; width: 86%; }
+.desk .behind .note { right: 0; bottom: 8%; }
+.desk-track:has(.pinned) { height: calc(330dvh - 28px); }
+.desk.pinned { position: sticky; top: 14px; height: calc(100dvh - 28px); min-height: 640px; }
+.desk.pinned .scene { position: absolute; inset: 0; padding: 0; pointer-events: none; }
+.desk.pinned h2 { position: absolute; left: 44px; top: 50%; width: 33vw; translate: 0 -50%; margin: 0; font-size: clamp(46px, 5.5vw, 96px); }
+.desk.pinned .frame { position: absolute; left: 37%; top: 50%; width: 49%; translate: 0 -50%; }
+.desk.pinned .screen { width: 100% !important; border-radius: 18px; }
+.desk.pinned .note { right: auto !important; bottom: auto !important; left: 65%; top: 44%; width: clamp(230px, 23vw, 380px) !important; max-width: none; z-index: 3; }
+.desk.pinned .behind .note { z-index: 0; }
 
-/* sections */
-section { padding: 70px 0; }
-h2 { font-family: var(--hand); font-weight: 700; font-size: clamp(44px, 5.5vw, 66px); line-height: 1; margin-bottom: 12px; }
-.section-sub { color: var(--ink-soft); font-size: 18px; max-width: 620px; margin-bottom: 40px; }
+/* tiles */
+.head { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px 40px; align-items: end; padding: 140px 34px 44px; }
+.head p { color: var(--soft); }
+.tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+.tile { position: relative; display: flex; flex-direction: column; padding: 34px; border-radius: var(--r); overflow: hidden; }
+.tile h3 { font-size: clamp(30px, 2.9vw, 44px); line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
+.tile p { max-width: 400px; margin-top: 12px; }
+.w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w4 { grid-column: span 4; }
+.pics { flex: 1; display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 30px; }
+a.shot { display: block; cursor: zoom-in; border-radius: 12px; }
+a.shot img { width: 100%; height: auto; transition: transform 0.6s var(--out); }
+a.shot:hover img { transform: translateY(-8px) rotate(0deg) scale(1.02); }
+.pics a.shot { flex: 0 1 auto; min-width: 0; }
+.pics a.shot img { width: auto; max-width: 100%; max-height: 370px; }
+.kbd-set { display: inline-block; white-space: nowrap; }
+.keys { white-space: nowrap; }
+kbd { display: inline-block; padding: 1px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.72); font: 700 0.82em/1.6 var(--body); }
+.also { min-height: 0; padding: 34px; background: var(--ink); color: #fff; justify-content: space-between; gap: 34px; }
+.also ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 34px; }
+.also li { color: #C9C1B2; font-size: 16px; }
+.also b { display: block; margin-bottom: 4px; color: #fff; font: 800 21px/1.15 var(--display); letter-spacing: -0.02em; }
 
-.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.feature { background: var(--card); border-radius: 20px; padding: 24px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(40, 30, 20, 0.06); display: flex; flex-direction: column; }
-.feature h3 { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
-.feature p { color: var(--ink-soft); font-size: 15.5px; }
-.feature .shot { margin: 18px -6px -6px; display: flex; justify-content: center; align-items: flex-end; flex: 1; min-height: 190px; }
-.feature .shot img { width: 78%; border-radius: 8px; filter: drop-shadow(0 16px 26px rgba(60, 40, 20, 0.2)); }
-.feature.dark { background: #26252b; color: #F4F1EC; }
-.feature.dark p { color: #C9C3D6; }
-@media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+/* feature index */
+.index { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 60px; padding: 160px 34px 0; }
+.index > div:first-child { position: sticky; top: 130px; align-self: start; }
+.index > div:first-child p { max-width: 340px; margin-top: 22px; color: var(--soft); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 34px; align-items: center; padding: 26px 0; border-top: 2px solid var(--ink); }
+.row h3 { font-size: clamp(28px, 2.8vw, 42px); line-height: 1; letter-spacing: -0.04em; text-wrap: balance; transition: transform 0.5s var(--out); }
+.row p { margin-top: 12px; max-width: 380px; color: var(--soft); }
+.row:hover h3 { transform: translateX(10px); }
+.row a.shot { display: grid; place-items: center; height: 280px; border-radius: 26px; padding: 24px; }
+.row a.shot img { width: auto; max-width: 100%; max-height: 232px; }
+.more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 40px; padding: 90px 34px 0; }
+.more div { color: var(--soft); font-size: 16px; }
+.more kbd { background: #ECE8DC; color: var(--ink); }
+.more b { display: block; margin-bottom: 5px; color: var(--ink); font: 800 21px/1.15 var(--display); letter-spacing: -0.02em; }
 
-.more { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 40px; margin-top: 40px; }
-.more div { display: flex; gap: 14px; align-items: flex-start; font-size: 16.5px; }
-.more div::before { content: ""; flex: none; width: 24px; height: 24px; margin-top: 2px; border-radius: 12px; background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat; }
-.more b { font-weight: 800; }
-@media (max-width: 700px) { .more { grid-template-columns: 1fr; } }
-
-kbd { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.85em; padding: 2px 7px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 2px 0 var(--line); }
-
-/* faq */
-.faq { max-width: 780px; }
-details { background: var(--card); border-radius: 16px; box-shadow: 0 0 0 1px var(--line); margin-bottom: 12px; }
-summary { cursor: pointer; list-style: none; padding: 18px 22px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; gap: 16px; }
+/* questions */
+.faq-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 60px; padding: 160px 34px 140px; }
+.faq-wrap h2 { position: sticky; top: 130px; align-self: start; }
+details { border-top: 2px solid var(--ink); }
+details:last-child { border-bottom: 2px solid var(--ink); }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 0; font: 800 23px/1.2 var(--display); letter-spacing: -0.025em; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: "+"; font-size: 22px; line-height: 1; color: var(--mute); }
-details[open] summary::after { content: "−"; }
-details p, details ol { padding: 0 22px 18px; color: var(--ink-soft); }
-details ol { padding-left: 44px; }
+summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(var(--ink), var(--ink)) center / 18px 3px no-repeat, linear-gradient(var(--ink), var(--ink)) center / 3px 18px no-repeat; transition: transform 0.45s var(--out); }
+details[open] summary::after { transform: rotate(135deg); }
+details p, details ol { max-width: 640px; padding-bottom: 26px; color: var(--soft); }
+details ol { padding-left: 22px; }
+.faq kbd { background: #ECE8DC; color: var(--ink); }
 
 /* closing */
-.closing { text-align: center; padding: 80px 0 60px; }
-.closing img { width: 120px; margin: 0 auto 6px; }
-.closing .cta { justify-content: center; }
-footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--mute); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-footer a { color: var(--ink-soft); font-weight: 700; text-decoration: none; }
-footer a:hover { color: var(--ink); }
+.closing { position: relative; padding: 110px 44px 40px; border-radius: 40px; background: var(--ink); color: #fff; overflow: hidden; }
+.closing h2 { max-width: 9ch; font-size: clamp(64px, 12.5vw, 210px); line-height: 0.84; color: var(--yellow); }
+.closing .lede { margin-top: 34px; color: #C9C1B2; }
+.closing .cta { flex-direction: row; flex-wrap: wrap; }
+.closing .peek { position: absolute; right: 5%; top: 90px; width: clamp(200px, 25vw, 400px); }
+.closing .peek img { transform: rotate(6deg); }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 110px; padding-top: 24px; border-top: 2px solid #38322A; color: #C9C1B2; font-size: 15px; }
+
+/* the note that stays on top of this page */
+@media (min-width: 1100px) and (pointer: fine) { .closing .peek { display: none; } .faq-wrap { padding-right: 290px; } }
+.keeper { transform-origin: 100% 100%; position: fixed; z-index: 40; right: 30px; bottom: 30px; width: 224px; opacity: 0; visibility: hidden; touch-action: none; }
+.keeper img { width: 100%; height: auto; cursor: grab; user-select: none; -webkit-user-drag: none; transform: rotate(2deg); transition: transform 0.5s var(--out); }
+.keeper.held img { cursor: grabbing; transform: rotate(-1deg) scale(1.04); }
+.keeper button { position: absolute; right: 2px; top: 3px; width: 62px; height: 40px; border: none; border-radius: 12px; background: none; cursor: pointer; transform: rotate(2deg); }
+.keeper-back { position: fixed; z-index: 40; right: 30px; bottom: 30px; display: none; align-items: center; gap: 8px; padding: 8px 18px 8px 10px; border: none; border-radius: 99px; background: #fff; color: var(--ink); font: 700 14.5px/1 var(--body); box-shadow: 0 10px 40px rgba(40, 30, 10, 0.2); cursor: pointer; }
+.keeper-back img { width: 30px; }
+@media (max-width: 1099px), (pointer: coarse) { .keeper, .keeper-back { display: none !important; } }
+
+/* larger view of a picture */
+.viewer { margin: auto; border: none; background: none; max-width: 100vw; max-height: 100dvh; overflow: visible; cursor: zoom-out; }
+.viewer::backdrop { background: rgba(28, 24, 16, 0.9); }
+.viewer img { width: auto; height: auto; max-width: min(92vw, 720px); max-height: 82dvh; margin: 0 auto; border-radius: 16px; }
+.viewer figcaption { margin-top: 14px; text-align: center; color: #fff; font: 800 21px/1.2 var(--display); letter-spacing: -0.02em; }
+.viewer-close { position: fixed; top: 18px; right: 18px; width: 48px; height: 48px; border: none; border-radius: 24px; background: var(--yellow); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.viewer-close svg { width: 20px; height: 20px; }
+.viewer-close:focus-visible { outline-color: #fff; }
+
+@media (max-width: 1099px) {
+  .w7, .w5, .w4 { grid-column: span 6; }
+  .also { grid-column: span 12; }
+  .nav-links .hide-md { display: none; }
+  .index, .faq-wrap { grid-template-columns: 1fr; gap: 44px; }
+  .index > div:first-child, .faq-wrap h2 { position: static; }
+  .hero { grid-template-columns: 290px minmax(0, 1fr); column-gap: 32px; padding-inline: 32px; }
+}
+@media (max-width: 900px) {
+  .hero { --h1: clamp(44px, calc((100vw - 60px) / 7.7), 110px); --room: calc(100dvh - 28px - 96px - 24px - 300px - 2 * var(--h1)); display: flex; flex-direction: column; gap: 22px; min-height: 0; padding: 96px 28px 28px; }
+  .hero-side { align-self: stretch; }
+  .hero .cta { flex-direction: row; margin-top: 18px; } .hero .cta .btn { flex: 1; padding-inline: 14px; }
+  .hero .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .hero .count-card { flex: 1 0 auto; } .hero .facts { flex: 1 1 auto; margin: 0; align-items: stretch; }
+  .eyebrow { display: none; }
+  .stage { margin: 0 auto; width: min(100%, max(420px, calc(var(--room) * 1.72))); }
+}
+@media (max-width: 760px) {
+  body { padding: 8px; font-size: 16.5px; }
+  .hero, .desk, .closing, .video-card video { border-radius: 28px; }
+  .video-card, .desk { margin-top: 8px; }
+  .nav { top: 16px; left: 16px; right: 16px; padding-left: 12px; }
+  .brand { font-size: 20px; } .brand img { width: 32px; height: 32px; }
+  .nav-links { gap: 14px; } .gh-star .label { display: none; }
+  .hero { padding-inline: 20px; }
+  .stage .n1 { left: 40%; width: 38%; } .stage .n2 { left: 64%; width: 36%; top: 42%; }
+  .desk .scene { padding: 40px 20px 34px; }
+  .head { grid-template-columns: 1fr; padding: 90px 14px 28px; }
+  .tiles { gap: 8px; }
+  .tile { grid-column: span 12; padding: 26px 24px 30px; border-radius: 28px; }
+  .pics { flex-wrap: wrap; }
+  .also { padding: 26px 24px; } .also ul { grid-template-columns: 1fr; gap: 20px; }
+  .index { padding: 100px 14px 0; } .row { grid-template-columns: 1fr; gap: 20px; }
+  .more { grid-template-columns: 1fr; gap: 24px; padding: 50px 14px 0; }
+  .faq-wrap { padding: 100px 14px 90px; }
+  summary { font-size: 20px; }
+  .closing { padding: 60px 22px 28px; }
+  .closing .peek { display: none; }
+  .closing .cta { flex-direction: column; }
+  footer { margin-top: 70px; }
+}
+@media (max-width: 520px) { .hero .cta { flex-direction: column; } .hero .cta .btn { padding-block: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav class="nav" aria-label="Main">
-    <a class="brand" href="./"><img src="assets/img/logo-180.png" alt="" width="44" height="44" />Pin Notes</a>
-    <div class="nav-links">
-      <a class="hide-sm" href="#new">What's new</a>
-      <a class="hide-sm" href="#features">Features</a>
-      <a class="hide-sm" href="#faq">FAQ</a>
-      <a class="btn secondary small gh-star" href="https://github.com/AleenaTahir1/Pin-Notes" aria-label="Star Pin Notes on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg><span class="label">Star</span><span class="count" data-stars>33</span></a>
-      <div class="dl">
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="./"><img src="assets/img/logo-180.png" alt="" width="36" height="36" />Pin Notes</a>
+  <div class="nav-links">
+    <a class="link hide-md" href="#new">What's new</a>
+    <a class="link hide-md" href="#features">Features</a>
+    <a class="link hide-md" href="#faq">Questions</a>
+    <a class="gh-star" href="https://github.com/AleenaTahir1/Pin-Notes" aria-label="Star Pin Notes on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg><span class="label">Star</span><span class="count" data-stars>33</span></a>
+    <div class="dl">
         <button class="btn primary small" type="button" aria-haspopup="menu" aria-expanded="false">Download
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="dl-menu" role="menu">
           <a role="menuitem" data-dl="win" data-os="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg><span><b>Windows</b><small>Windows 10 and 11</small></span></a>
-          <a role="menuitem" data-dl="mac-arm" data-os="mac" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Apple chip</b><small>M1, M2, M3, M4</small></span></a>
+          <a role="menuitem" data-dl="mac-arm" data-os="mac" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Apple chip</b><small>M1 and newer</small></span></a>
           <a role="menuitem" data-dl="mac-intel" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Intel chip</b><small>Older Macs</small></span></a>
-          <div class="foot"><span data-downloads-short>2,900+ downloads</span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
+          <div class="foot"><span data-downloads-short>3,390 downloads</span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
         </div>
       </div>
-    </div>
-  </nav>
-
-  <header class="hero" id="download">
-    <div>
-      <span class="eyebrow"><b>New</b> Reminders, pictures and Save as PDF</span>
-      <h1>Sticky notes that <span class="mark">stay on top.</span></h1>
-      <p class="lede">Free, open source floating notes for Windows and macOS. Write checklists, highlights and headings as you type, paste in pictures, set a reminder, and keep the note above your other windows while you work.</p>
-      <div class="cta">
-        <a class="btn primary" data-dl="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
-          Download for Windows
-        </a>
-        <a class="btn secondary" data-dl="mac-arm" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>
-          Download for Mac
-        </a>
-      </div>
-      <p class="mac-links">Mac with Apple chip (M1 to M4) uses the button above. <a data-dl="mac-intel" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">Intel Mac version</a></p>
-      <div class="meta"><span data-downloads>2,900+ downloads</span><span>Free</span><span>Open source (MIT)</span><span>6 to 8 MB</span><span>No account</span><span>Updates itself</span></div>
-    </div>
-
-    <div class="stack" aria-hidden="true">
-      <img class="shot" src="assets/img/bg-meet.jpg" alt="" style="left:0;top:40px;width:80%" />
-      <img class="shot" src="assets/img/bg-terminal.webp" alt="" style="left:30%;top:250px;width:70%" />
-      <img class="note" src="assets/img/note-meet.webp" alt="" style="--r:-3deg;left:50%;top:0;width:44%;z-index:3" />
-      <img class="note" src="assets/img/note-dev.webp" alt="" style="--r:3deg;left:4%;top:300px;width:42%;z-index:4;animation-delay:-3s" />
-      <span class="pin-chip" style="left:72%;top:-14px">Always on top</span>
-    </div>
-  </header>
-
-  <div class="video-card">
-    <video controls muted playsinline preload="none" poster="assets/video/poster.jpg" aria-label="Pin Notes in 45 seconds">
-      <source src="assets/video/pin-notes.mp4" type="video/mp4" />
-    </video>
   </div>
+</nav>
 
-  <section id="new">
-    <h2>New: reminders, pictures and Save as.</h2>
-    <p class="section-sub">The latest update in one look. Already using Pin Notes? Open your notes list and it offers you the update.</p>
-    <div class="features">
-      <article class="feature">
-        <h3>Reminders that pop up</h3>
-        <p>Pick a time and the note jumps in front of everything when it's due, even if you hid it. Snooze it or tick it done.</p>
-        <div class="shot"><img src="assets/img/note-reminder.webp" alt="A pink note showing a purple Reminder banner with In 10 min and Done buttons" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>In an hour, tonight or any day</h3>
-        <p>Open the ⋯ menu, choose Remind me, and pick a quick time or your own date. A small bell shows when one is set.</p>
-        <div class="shot"><img src="assets/img/note-remind-menu.webp" alt="The Remind me menu with In 1 hour, This evening, Tomorrow and Pick a date and time" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Save as PDF, Word and more</h3>
-        <p>Save any note as a PDF, a Word document, a web page, Markdown or plain text, in any folder you pick. <kbd>Ctrl</kbd> <kbd>S</kbd> opens the menu.</p>
-        <div class="shot"><img src="assets/img/note-saveas.webp" alt="The ⋯ menu listing PDF, Word document, Web page, Markdown and Plain text" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Paste or drop pictures</h3>
-        <p>Screenshots go straight into a note with <kbd>Ctrl</kbd> <kbd>V</kbd>, like in Word, or drag picture files onto it. Copy a note and the pictures come along.</p>
-        <div class="shot"><img src="assets/img/note-picture.webp" alt="A green note with a pasted terminal screenshot" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Find in a note</h3>
-        <p>Press <kbd>Ctrl</kbd> <kbd>F</kbd> or the magnifier to find a word. Every match lights up and Enter steps through them.</p>
-        <div class="shot"><img src="assets/img/note-find.webp" alt="The find bar over a grocery list with milk highlighted three times" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Rename and open files</h3>
-        <p>Rename notes right in the list, and open a PDF, Word, web page, Markdown or text file as a new note. Notes you saved come back exactly.</p>
-        <div class="shot"><img src="assets/img/list-rename.webp" alt="The notes list renaming a note, with a reminder time and the open file button" loading="lazy" style="width:62%" /></div>
-      </article>
+<main>
+<header class="hero" id="download">
+  <h1>Sticky notes that stay on top.</h1>
+  <div class="hero-side">
+    <a class="eyebrow" href="#new"><b>New</b> Reminders and pictures</a>
+    <p class="lede">Free floating notes for Windows and Mac. They sit above your meetings, your code and your slides.</p>
+    <div class="cta">
+      <a class="btn primary" data-dl="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Download for Windows</a>
+      <a class="btn secondary" data-dl="mac-arm" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Download for Mac</a>
     </div>
-  </section>
-
-  <section id="features">
-    <h2>Small app. Lots of care.</h2>
-    <p class="section-sub">Pin Notes does one job well: a note you can always see, that is nice to write in.</p>
-    <div class="features">
-      <article class="feature">
-        <h3>Stays on top, if you want</h3>
-        <p>Notes float above your browser, editor and chats. Tap the pin on a note to let it sit behind other windows instead.</p>
-        <div class="shot"><img src="assets/img/note-study.webp" alt="A study note with its pin button" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Start from a template</h3>
-        <p>Click + for a to-do list, daily note, meeting notes, groceries and more, or use your own templates from Obsidian.</p>
-        <div class="shot"><img src="assets/img/list-templates.webp" alt="The template menu in the notes list" loading="lazy" style="width:58%" /></div>
-      </article>
-      <article class="feature">
-        <h3>Highlight what matters</h3>
-        <p>Select any words and pick one of five highlight colours. Undo and redo work everywhere.</p>
-        <div class="shot"><img src="assets/img/highlight-strip.webp" alt="The highlight colour strip over selected text" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>Eight soft colours, three fonts</h3>
-        <p>Pastel paper, handwriting or clean type, and a text size for every note. Each note remembers its own style.</p>
-        <div class="shot"><img src="assets/img/note-ideas.webp" alt="A light blue note with highlights" loading="lazy" /></div>
-      </article>
-      <article class="feature dark">
-        <h3>Dark mode, still pastel</h3>
-        <p>One click turns every note dark while keeping a hint of its colour.</p>
-        <div class="shot"><img src="assets/img/note-dark-plan.webp" alt="A note in dark mode" loading="lazy" /></div>
-      </article>
-      <article class="feature">
-        <h3>All your notes in one place</h3>
-        <p>Search, pin favourites to the top, see upcoming reminders, and reopen any note you closed.</p>
-        <div class="shot"><img src="assets/img/list-new.webp" alt="The Pin Notes list window with a reminder time on one note" loading="lazy" style="width:62%" /></div>
-      </article>
+    <div class="stats">
+      <p class="count-card"><strong data-downloads>3,390</strong><span><b><i class="live" aria-hidden="true"></i>downloads</b>counted live by GitHub</span></p>
+      <ul class="facts">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 20h16"/></svg>6 to 8 MB</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-5.5 7-5.5M4 4l16 16"/></svg>No account</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Open source</li>
+      </ul>
     </div>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <img class="screen" src="assets/img/bg-meet.webp" alt="" width="1400" height="837" fetchpriority="high" />
+    <div class="wrap-note n1"><img class="note" src="assets/img/note-meet.webp" alt="" width="900" height="750" /></div>
+    <div class="wrap-note n2"><img class="note" src="assets/img/note-reminder.webp" alt="" width="900" height="750" /></div>
+  </div>
+</header>
 
-    <div class="more">
-      <div><span><b>Two-way Obsidian sync.</b> Every note is a Markdown file in your vault, and edits flow both ways.</span></div>
-      <div><span><b><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd></b> makes a new note from anywhere.</span></div>
-      <div><span><b>Lives in the tray,</b> not the taskbar. Hide a note and bring it back any time.</span></div>
-      <div><span><b>Edge Dock.</b> Tuck a note into the screen edge; hover to bring it out.</span></div>
-      <div><span><b>Remembers where you put it.</b> Notes reopen in the same place and size.</span></div>
-      <div><span><b>Your notes stay yours.</b> Saved on your computer with a backup copy. No account, no cloud.</span></div>
-      <div><span><b>Writes like you think.</b> Enter keeps your list going and the page follows your cursor.</span></div>
-      <div><span><b>Launch at startup</b> and <b>English or Chinese</b>, from the tray menu.</span></div>
-      <div><span><b>Updates itself.</b> New versions arrive with a short note about what changed.</span></div>
-      <div><span><b>Copy with pictures.</b> Select all, copy, and paste text and pictures together into Word, Google Docs or email.</span></div>
-      <div><span><b>Fits any size.</b> Make a note tiny and its buttons tuck neatly into the ⋯ menu.</span></div>
-      <div><span><b>Pictures sync too.</b> With Obsidian connected, pictures land in your vault next to the note.</span></div>
+<div class="video-card">
+  <video controls muted playsinline preload="none" width="1280" height="720" poster="assets/video/poster.webp" aria-label="Pin Notes in 30 seconds: notes on top of your apps, reminders, pictures and saving as PDF">
+    <source src="assets/video/pin-notes.mp4" type="video/mp4" />
+  </video>
+</div>
+
+<div class="desk-track">
+<section class="desk" aria-label="Stays on top">
+  <div class="scene s1"><h2>On top of your code.</h2><div class="frame"><img class="screen" src="assets/img/bg-terminal.webp" alt="A terminal window with a Pin Notes checklist floating over it" loading="lazy" /><img class="note" src="assets/img/note-dev.webp" alt="" loading="lazy" /></div></div>
+  <div class="scene s2"><h2>On top of your slides.</h2><div class="frame"><img class="screen" src="assets/img/bg-slides.webp" alt="A presentation with a study note floating over it" loading="lazy" /><img class="note" src="assets/img/note-study.webp" alt="" loading="lazy" /></div></div>
+  <div class="scene s3 behind"><h2>Or behind.<br />Tap the pin.</h2><div class="frame"><img class="screen" src="assets/img/bg-slides.webp" alt="The same note tucked behind the presentation" loading="lazy" /><img class="note" src="assets/img/note-study-behind.webp" alt="" loading="lazy" /></div></div>
+</section>
+</div>
+
+<section id="new">
+  <div class="head">
+    <h2>It reminds you now, too.</h2>
+    <p>What the last two updates added. Click any picture to see it larger. Already using Pin Notes? Open your notes list and it offers you the update.</p>
+  </div>
+  <div class="tiles">
+    <article class="tile w7" style="background:var(--pink)">
+      <h3>Reminders that pop up</h3>
+      <p>In an hour, tonight or any day. The note jumps in front of everything when it's due, even if you hid it. Snooze it or tick it done.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-remind-menu.webp" aria-label="See larger: The Remind me menu with In 1 hour, This evening, Tomorrow and Pick a date and time" data-title="Pick a time"><img class="note" src="assets/img/note-remind-menu.webp" alt="The Remind me menu with In 1 hour, This evening, Tomorrow and Pick a date and time" width="900" height="990" loading="lazy" style="rotate:-3deg" /></a><a class="shot" href="assets/img/note-reminder.webp" aria-label="See larger: A pink note showing a purple Reminder banner with In 10 min and Done buttons" data-title="Reminders that pop up"><img class="note" src="assets/img/note-reminder.webp" alt="A pink note showing a purple Reminder banner with In 10 min and Done buttons" width="900" height="750" loading="lazy" style="rotate:3deg" /></a></div>
+    </article>
+    <article class="tile w5" style="background:var(--blue)">
+      <h3>Save as PDF, Word and more</h3>
+      <p>Or a web page, Markdown or plain text, in any folder you pick. <span class="kbd-set"><span class="keys"><kbd>Ctrl</kbd> <kbd>S</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>S</kbd></span></span> opens the menu.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-saveas.webp" aria-label="See larger: The ⋯ menu listing PDF, Word document, Web page, Markdown and Plain text"><img class="note" src="assets/img/note-saveas.webp" alt="The ⋯ menu listing PDF, Word document, Web page, Markdown and Plain text" width="900" height="1290" loading="lazy" style="rotate:2deg" /></a></div>
+    </article>
+    <article class="tile w5" style="background:var(--green)">
+      <h3>Paste or drop pictures</h3>
+      <p>Screenshots go straight into a note with <span class="kbd-set"><span class="keys"><kbd>Ctrl</kbd> <kbd>V</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>V</kbd></span></span>, or drag picture files onto it.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-picture.webp" aria-label="See larger: A green note with a pasted terminal screenshot"><img class="note" src="assets/img/note-picture.webp" alt="A green note with a pasted terminal screenshot" width="900" height="990" loading="lazy" style="rotate:-2deg" /></a></div>
+    </article>
+    <article class="tile w7" style="background:var(--peach)">
+      <h3>Copy a note, pictures included</h3>
+      <p>Press <span class="kbd-set"><span class="keys"><kbd>Ctrl</kbd> <kbd>A</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>A</kbd></span></span>, then <span class="kbd-set"><span class="keys"><kbd>Ctrl</kbd> <kbd>C</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>C</kbd></span></span>. Other apps get your words and the real pictures, never a string of file names.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-copy.webp" aria-label="See larger: A note with its text and picture all selected, ready to copy"><img class="note" src="assets/img/note-copy.webp" alt="A note with its text and picture all selected, ready to copy" width="900" height="1050" loading="lazy" style="rotate:3deg" /></a></div>
+    </article>
+    <article class="tile w4" style="background:var(--lilac)">
+      <h3>Deleted it? Undo</h3>
+      <p>One click brings the note back, pictures and all.</p>
+      <div class="pics"><a class="shot" href="assets/img/list-undo.webp" aria-label="See larger: The notes list after deleting a note, with a Note deleted message and an Undo button"><img class="note" src="assets/img/list-undo.webp" alt="The notes list after deleting a note, with a Note deleted message and an Undo button" width="900" height="1410" loading="lazy" style="rotate:0deg" /></a></div>
+    </article>
+    <article class="tile w4" style="background:var(--yellow)">
+      <h3>Find in a note</h3>
+      <p>Press <span class="kbd-set"><span class="keys"><kbd>Ctrl</kbd> <kbd>F</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>F</kbd></span></span>. Every match lights up and Enter steps through them.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-find.webp" aria-label="See larger: The find bar over a grocery list with milk highlighted three times"><img class="note" src="assets/img/note-find.webp" alt="The find bar over a grocery list with milk highlighted three times" width="900" height="900" loading="lazy" style="rotate:-2deg" /></a></div>
+    </article>
+    <article class="tile w4" style="background:#E9E4D6">
+      <h3>Rename and open files</h3>
+      <p>Turn a PDF, Word, web page, Markdown or text file into a note. Saved notes come back exactly.</p>
+      <div class="pics"><a class="shot" href="assets/img/list-rename.webp" aria-label="See larger: The notes list renaming a note, with a reminder time and the open file button"><img class="note" src="assets/img/list-rename.webp" alt="The notes list renaming a note, with a reminder time and the open file button" width="900" height="1410" loading="lazy" style="rotate:2deg" /></a></div>
+    </article>
+    <article class="tile w5" style="background:var(--pink)">
+      <h3>Fits any size</h3>
+      <p>Make a note tiny and its buttons tuck into the ⋯ menu.</p>
+      <div class="pics"><a class="shot" href="assets/img/note-tiny.webp" aria-label="See larger: A very small lilac note with just the pin, menu, hide and close buttons"><img class="note" src="assets/img/note-tiny.webp" alt="A very small lilac note with just the pin, menu, hide and close buttons" width="450" height="330" loading="lazy" style="rotate:-4deg" /></a></div>
+    </article>
+    <article class="tile w7 also dark">
+      <h3>And the quiet things</h3>
+      <ul>
+        <li><b>Bring back a hidden note</b>Click the Pin Notes icon, in the tray on Windows or the menu bar on Mac, and the note you hid last returns.</li>
+        <li><b>Lighter on memory</b>On our test Mac, five notes and the list went from 316 MB to about 180 MB. Hidden notes give theirs back too.</li>
+        <li><b>Easier to use</b>Stronger contrast, clearer focus outlines, and Esc closes a menu or cancels a rename.</li>
+        <li><b>Fixed</b>Find searches whole words, highlights no longer turn into ==== text, and docked notes stay put while you type.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section id="features">
+  <div class="index">
+    <div>
+      <h2>Small app. Lots of care.</h2>
+      <p>Pin Notes does one job well: a note you can always see, that is nice to write in.</p>
     </div>
-  </section>
+    <div>
+      <article class="row"><div><h3>Stays on top, if you want</h3><p>Notes float above your browser, editor and chats. Tap the pin on a note to let it sit behind other windows instead.</p></div><a class="shot" href="assets/img/note-study.webp" aria-label="See larger: Stays on top, if you want" style="background:var(--green)"><img class="note" src="assets/img/note-study.webp" alt="A study note with its pin button" width="900" height="750" loading="lazy" /></a></article>
+      <article class="row"><div><h3>Start from a template</h3><p>Click + for a to-do list, daily note, meeting notes, groceries and more, or use your own templates from Obsidian.</p></div><a class="shot tall" href="assets/img/list-templates.webp" aria-label="See larger: Start from a template" style="background:var(--blue)"><img class="note" src="assets/img/list-templates.webp" alt="The template menu in the notes list" width="900" height="1680" loading="lazy" /></a></article>
+      <article class="row"><div><h3>Highlight what matters</h3><p>Select any words and pick one of five highlight colours. Undo and redo work everywhere.</p></div><a class="shot" href="assets/img/highlight-strip.webp" aria-label="See larger: Highlight what matters" style="background:var(--peach)"><img class="note" src="assets/img/highlight-strip.webp" alt="The highlight colour strip over selected text" width="900" height="900" loading="lazy" /></a></article>
+      <article class="row"><div><h3>Eight soft colours, three fonts</h3><p>Pastel paper, handwriting or clean type, and a text size for every note. Each note remembers its own style.</p></div><a class="shot" href="assets/img/note-ideas.webp" aria-label="See larger: Eight soft colours, three fonts" style="background:var(--yellow)"><img class="note" src="assets/img/note-ideas.webp" alt="A light blue note with highlights" width="900" height="900" loading="lazy" /></a></article>
+      <article class="row"><div><h3>Dark mode, still pastel</h3><p>One click turns every note dark while keeping a hint of its colour.</p></div><a class="shot" href="assets/img/note-dark-plan.webp" aria-label="See larger: Dark mode, still pastel" style="background:var(--ink)"><img class="note" src="assets/img/note-dark-plan.webp" alt="A note in dark mode" width="900" height="900" loading="lazy" /></a></article>
+      <article class="row"><div><h3>All your notes in one place</h3><p>Search, pin favourites to the top, see upcoming reminders, and reopen any note you closed.</p></div><a class="shot tall" href="assets/img/list-new.webp" aria-label="See larger: All your notes in one place" style="background:var(--lilac)"><img class="note" src="assets/img/list-new.webp" alt="The Pin Notes list window with a reminder time on one note" width="900" height="1410" loading="lazy" /></a></article>
+    </div>
+  </div>
+  <div class="more">
+    <div><b>Two-way Obsidian sync.</b> Every note is a Markdown file in your vault, and edits flow both ways.</div>
+    <div><b>New note from anywhere.</b> Press <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd></span>, or <span class="keys"><kbd>Ctrl</kbd> <kbd>Option</kbd> <kbd>P</kbd></span> on a Mac.</div>
+    <div><b>Out of your way.</b> Pin Notes lives in the tray on Windows and the menu bar on Mac, not the taskbar.</div>
+    <div><b>Edge Dock.</b> Tuck a note into the screen edge; hover to bring it out.</div>
+    <div><b>Remembers where you put it.</b> Notes reopen in the same place and size.</div>
+    <div><b>Your notes stay yours.</b> Saved on your computer with a backup copy. No account, no cloud.</div>
+    <div><b>Writes like you think.</b> Enter keeps your list going and the page follows your cursor.</div>
+    <div><b>Launch at startup.</b> Pin Notes can open with your computer, in English or Chinese.</div>
+    <div><b>Updates itself.</b> New versions arrive with a short note about what changed.</div>
+    <div><b>Pictures sync too.</b> With Obsidian connected, pictures land in your vault next to the note.</div>
+  </div>
+</section>
 
-  <section id="faq">
-    <h2>Questions</h2>
-    <div class="faq">
+<section id="faq" class="faq-wrap">
+  <h2>Good to know.</h2>
+  <div class="faq">
       <details>
         <summary>Is it really free?</summary>
         <p>Yes. Pin Notes is free and open source under the MIT license. There are no ads, no account and no paid tier. The code is on <a href="https://github.com/AleenaTahir1/Pin-Notes">GitHub</a>.</p>
@@ -376,7 +479,11 @@ footer a:hover { color: var(--ink); }
       </details>
       <details>
         <summary>Can I save or share a note?</summary>
-        <p>Yes. Open the ⋯ menu (or press <kbd>Ctrl</kbd> <kbd>S</kbd>, <kbd>Cmd</kbd> <kbd>S</kbd> on Mac) and save it as a PDF, Word document, web page, Markdown or plain text, wherever you like. To bring a saved file back as a note, click the folder button in the notes list.</p>
+        <p>Yes. Open the ⋯ menu (or press <span class="keys"><kbd>Ctrl</kbd> <kbd>S</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>S</kbd></span>) and save it as a PDF, Word document, web page, Markdown or plain text, wherever you like. To bring a saved file back as a note, click the folder button in the notes list.</p>
+      </details>
+      <details>
+        <summary>Can I copy a note with its pictures?</summary>
+        <p>Yes. Click in the note, press <span class="keys"><kbd>Ctrl</kbd> <kbd>A</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>A</kbd></span>, then <span class="keys"><kbd>Ctrl</kbd> <kbd>C</kbd></span> / <span class="keys"><kbd>Cmd</kbd> <kbd>C</kbd></span>, and paste. Apps that accept pictures, like Word on a Mac, get the text and pictures together. Some apps only take text, so there you get the words. A note that holds only pictures is copied as picture files.</p>
       </details>
       <details>
         <summary>Do reminders work if the note is hidden?</summary>
@@ -384,67 +491,83 @@ footer a:hover { color: var(--ink); }
       </details>
       <details>
         <summary>Which systems does it run on?</summary>
-        <p>Windows 10 and 11, and macOS 10.15 or later on both Apple chip and Intel Macs.</p>
+        <p>Windows 10 and 11, and macOS 10.15 or later on both Apple chip and Intel Macs. On an older Intel Mac, pick "Mac with Intel chip" in the Download menu at the top.</p>
       </details>
       <details>
         <summary>How do I report a bug or ask for a feature?</summary>
         <p>Open an issue on <a href="https://github.com/AleenaTahir1/Pin-Notes/issues">GitHub</a>. Feedback is very welcome.</p>
       </details>
-    </div>
-  </section>
-
-  <div class="closing">
-    <img src="assets/img/logo-180.png" alt="" width="120" height="120" />
-    <h2>Pin your first note.</h2>
-    <p class="section-sub" style="margin:0 auto 26px">Free for Windows and macOS. About 5 MB.</p>
-    <div class="cta">
-      <a class="btn primary" data-dl="auto" data-os-label href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest">Download for Windows</a>
-      <a class="btn secondary" href="https://github.com/AleenaTahir1/Pin-Notes">Star on GitHub</a>
-    </div>
   </div>
+</section>
 
+<section class="closing dark">
+  <div class="peek" aria-hidden="true"><img class="note" src="assets/img/note-ideas.webp" alt="" loading="lazy" width="900" height="900" /></div>
+  <h2>Pin your first note.</h2>
+  <p class="lede">Free for Windows and Mac. 6 to 8&nbsp;MB.</p>
+  <div class="cta">
+    <a class="btn primary" data-dl="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Download for Windows</a>
+    <a class="btn secondary" data-dl="mac-arm" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Download for Mac</a>
+    <a class="btn secondary" href="https://github.com/AleenaTahir1/Pin-Notes">Star on GitHub</a>
+  </div>
+  <div class="stats">
+    <p class="count-card"><strong data-downloads>3,390</strong><span><b><i class="live" aria-hidden="true"></i>downloads</b>counted live by GitHub</span></p>
+    <ul class="facts">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 20h16"/></svg>6 to 8 MB</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-5.5 7-5.5M4 4l16 16"/></svg>No account</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Open source</li>
+    </ul>
+  </div>
   <footer>
-    <span>Made by <a href="https://aleenatahir.me">Aleena Tahir</a>. MIT licensed.</span>
-    <span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All releases</a> · <a href="https://github.com/AleenaTahir1/Pin-Notes/issues">Report an issue</a></span>
+    <span>Made by <a class="link" href="https://aleenatahir.me">Aleena Tahir</a>. MIT licensed.</span>
+    <span><a class="link" href="https://github.com/AleenaTahir1/Pin-Notes/releases">All releases</a> &nbsp; <a class="link" href="https://github.com/AleenaTahir1/Pin-Notes/issues">Report an issue</a></span>
   </footer>
-</div>
+</section>
+</main>
+
+<aside class="keeper" aria-label="A sticky note that stays on top of this page">
+  <img src="assets/img/guide-0.webp" alt="A sticky note listing this page's sections, ticked off as you read" width="720" height="708" draggable="false" />
+  <button type="button" aria-label="Hide this note" title="Hide this note"></button>
+</aside>
+<button type="button" class="keeper-back"><img src="assets/img/logo-180.png" alt="" width="30" height="30" />Bring the note back</button>
+
+<dialog class="viewer" aria-label="Larger picture">
+  <button type="button" class="viewer-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <figure><img alt="" /><figcaption></figcaption></figure>
+</dialog>
 
 <script>
 // Point the download buttons at the newest release files. If GitHub's API can't be
 // reached, the buttons keep linking to the latest release page.
 (function () {
   var isMac = /Mac/.test(navigator.platform || navigator.userAgent);
-  // Live download count (every release file, the same total as the shields.io badge) and stars.
-  // Remembered for 3 hours so repeat visits don't use up GitHub's 60-an-hour limit;
-  // the numbers already in the page stay if GitHub can't be reached.
+  // Live download count: every file of every release, the same total as GitHub's downloads badge.
+  // Asked fresh on every visit and every 5 minutes while the page is open (GitHub allows 60 asks an hour).
+  // If GitHub says no, the last number this browser saw is shown, or the badge's rounded one.
   var fmt = function (n) { return n.toLocaleString("en-US"); };
-  var show = function (c) {
-    if (c.downloads) {
-      document.querySelectorAll("[data-downloads]").forEach(function (el) { el.textContent = fmt(c.downloads) + " downloads"; });
-      document.querySelectorAll("[data-downloads-short]").forEach(function (el) { el.textContent = fmt(c.downloads) + " downloads so far"; });
-    }
-    if (c.stars) document.querySelectorAll("[data-stars]").forEach(function (el) { el.textContent = fmt(c.stars); });
+  var api = "https://api.github.com/repos/AleenaTahir1/Pin-Notes";
+  var get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  var put = function (sel, text) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = text; }); };
+  var showDownloads = function (text) { put("[data-downloads]", text); put("[data-downloads-short]", text + " downloads"); };
+  var last = null;
+  try { last = JSON.parse(localStorage.getItem("pn-live") || "null"); } catch (e) {}
+  if (last) { showDownloads(fmt(last.downloads)); if (last.stars) put("[data-stars]", fmt(last.stars)); }
+  var refresh = function () {
+    return Promise.all([get(api + "/releases?per_page=100"), get(api)]).then(function (res) {
+      var rels = res[0], repo = res[1], stars = (repo && repo.stargazers_count) || (last && last.stars) || 0;
+      if (stars) put("[data-stars]", fmt(stars));
+      if (!rels) {
+        if (!last) get("https://img.shields.io/github/downloads/AleenaTahir1/Pin-Notes/total.json").then(function (b) { if (b && /^[\d.,]+k?$/.test(b.value)) showDownloads(b.value); });
+        return null;
+      }
+      var total = 0;
+      rels.forEach(function (rel) { rel.assets.forEach(function (a) { total += a.download_count; }); });
+      last = { downloads: total, stars: stars };
+      showDownloads(fmt(total));
+      try { localStorage.setItem("pn-live", JSON.stringify(last)); } catch (e) {}
+      return rels;
+    });
   };
-  var cached = null;
-  try { cached = JSON.parse(localStorage.getItem("pn-counts-all") || "null"); } catch (e) {}
-  if (cached) show(cached);
-  if (!cached || Date.now() - cached.at > 3 * 3600 * 1000) {
-    var counts = { at: Date.now(), downloads: 0, stars: 0 };
-    var save = function () {
-      show(counts);
-      try { localStorage.setItem("pn-counts-all", JSON.stringify(counts)); } catch (e) {}
-    };
-    Promise.all([
-      fetch("https://api.github.com/repos/AleenaTahir1/Pin-Notes/releases?per_page=100").then(function (r) { return r.ok ? r.json() : null; }),
-      fetch("https://api.github.com/repos/AleenaTahir1/Pin-Notes").then(function (r) { return r.ok ? r.json() : null; }),
-    ]).then(function (res) {
-      (res[0] || []).forEach(function (rel) {
-        rel.assets.forEach(function (a) { counts.downloads += a.download_count; });
-      });
-      if (res[1] && typeof res[1].stargazers_count === "number") counts.stars = res[1].stargazers_count;
-      if (counts.downloads || counts.stars) save();
-    }).catch(function () {});
-  }
+  setInterval(function () { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
 
   // Download menu in the top bar: your system first, marked "For you".
   var dl = document.querySelector(".dl");
@@ -464,13 +587,11 @@ footer a:hover { color: var(--ink); }
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
   }
 
-  fetch("https://api.github.com/repos/AleenaTahir1/Pin-Notes/releases/latest")
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rel) {
+  refresh().then(function (rels) {
+      var rel = rels && rels.find(function (x) { return !x.draft && !x.prerelease; });
       if (!rel) return;
       var find = function (re) { var a = rel.assets.find(function (x) { return re.test(x.name); }); return a && a.browser_download_url; };
       var urls = { win: find(/x64-setup\.exe$/), "mac-arm": find(/aarch64\.dmg$/), "mac-intel": find(/x64\.dmg$/) };
-      urls.auto = isMac ? urls["mac-arm"] : urls.win;
       document.querySelectorAll("[data-dl]").forEach(function (a) {
         var u = urls[a.getAttribute("data-dl")];
         if (u) a.href = u;
@@ -480,10 +601,30 @@ footer a:hover { color: var(--ink); }
       if (tag && eyebrow) eyebrow.innerHTML = "<b>New</b> Version " + tag + " is out";
     })
     .catch(function () {});
-  document.querySelectorAll("[data-os-label]").forEach(function (a) { a.textContent = isMac ? "Download for Mac" : "Download for Windows"; });
+  // Click a feature picture to see it larger. Without <dialog>, the link opens the picture itself.
+  var viewer = document.querySelector(".viewer");
+  if (viewer && viewer.showModal) {
+    var big = viewer.querySelector("img"), words = viewer.querySelector("figcaption");
+    document.querySelectorAll("a.shot").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        big.src = a.href;
+        big.alt = a.querySelector("img").alt;
+        words.textContent = a.dataset.title || a.closest("article").querySelector("h3").textContent;
+        viewer.showModal();
+        if (window.pageScroll) window.pageScroll.stop();
+      });
+    });
+    // A click anywhere closes it; Esc is built in, and focus goes back to the picture.
+    viewer.addEventListener("click", function () { viewer.close(); });
+    viewer.addEventListener("close", function () { if (window.pageScroll) window.pageScroll.start(); });
+  }
   if (isMac) {
-    var win = document.querySelector('.hero .cta [data-dl="win"]'), mac = document.querySelector('.hero .cta [data-dl="mac-arm"]');
-    if (win && mac) { win.className = "btn secondary"; mac.className = "btn primary"; mac.parentNode.insertBefore(mac, win); }
+    document.querySelectorAll(".cta").forEach(function (row) {
+      var win = row.querySelector('[data-dl="win"]'), mac = row.querySelector('[data-dl="mac-arm"]');
+      if (win && mac) { win.className = "btn secondary"; mac.className = "btn primary"; row.insertBefore(mac, win); }
+    });
   }
 })();
 </script>
