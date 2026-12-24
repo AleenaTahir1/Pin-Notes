@@ -25,8 +25,12 @@ const picture = () =>
 const UUID = '1f2e3d4c-aaaa-bbbb-cccc-0123456789ab';
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
+// jsdom has no layout, and CodeMirror measures text on the next frame.
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+
+const open: EditorView[] = [];
 function editor(doc: string, readOnly = false) {
-  return new EditorView({
+  const view = new EditorView({
     parent: document.body,
     state: EditorState.create({
       doc,
@@ -34,6 +38,8 @@ function editor(doc: string, readOnly = false) {
       extensions: [noteClipboard, EditorState.readOnly.of(readOnly)],
     }),
   });
+  open.push(view);
+  return view;
 }
 function fire(view: EditorView, type: 'copy' | 'cut' | 'paste', data: Record<string, string> = {}, files: File[] = []) {
   const store: Record<string, string> = { ...data };
@@ -51,7 +57,10 @@ beforeEach(() => {
   calls.length = 0;
   stillOurs = null;
 });
-afterEach(() => (document.body.innerHTML = ''));
+afterEach(() => {
+  open.splice(0).forEach((view) => view.destroy());
+  document.body.innerHTML = '';
+});
 
 describe('copying', () => {
   it('never shows picture file names or highlight marks as text', () => {
