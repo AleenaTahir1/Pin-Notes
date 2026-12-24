@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { getVersion } from '@tauri-apps/api/app';
+import { Presence } from './Presence';
 import { useI18n } from '../store/i18n';
 
 // Remembers a version the user chose to skip, so we don't nag them about it again.
@@ -126,26 +126,17 @@ export function UpdateChecker() {
   const percent = bytes.total > 0 ? Math.min(100, Math.round((bytes.done / bytes.total) * 100)) : 0;
 
   return (
-    <AnimatePresence>
-      {status !== 'idle' && (
-        <motion.div
+    <Presence show={status !== 'idle'} ms={180}>
+        <div
           className="pn-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
           // Clicking the backdrop means "later" (only while the choice is still the user's).
           onClick={status === 'available' || status === 'failed' ? handleLater : undefined}
         >
-          <motion.div
+          <div
             className="pn-sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pn-update-title"
-            initial={{ opacity: 0, y: 14, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="pn-sheet-hero">
@@ -218,9 +209,8 @@ export function UpdateChecker() {
                 </div>
               </>
             )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+    </Presence>
   );
 }

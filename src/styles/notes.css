@@ -21,8 +21,8 @@
   --shadow-lifted: 0 12px 36px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.08);
 
   --text-dark: #333;
-  --text-mid: #666;
-  --text-light: #999;
+  --text-mid: #595959;
+  --text-light: #6b6b6b;
 
   --font-hand: 'Caveat', 'Patrick Hand', cursive;
   --font-mono: 'Cascadia Code', 'Fira Code', monospace;
@@ -54,8 +54,6 @@ html, body, #root {
   border-radius: 4px;
   overflow: hidden;
   position: relative;
-  transition: box-shadow 0.3s ease;
-  transform-origin: center 60%;
   /* Floating notepad shadow */
   box-shadow:
     0 8px 20px rgba(0, 0, 0, 0.12),
@@ -72,32 +70,87 @@ html, body, #root {
     0 8px 20px rgba(0, 0, 0, 0.12);
 }
 
-.note-window.loading,
 .note-window.error {
-  display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   background: var(--note-buttercream);
+  font-size: 18px;
+}
+.note-error-btn {
+  padding: 5px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  font: 600 13px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #333;
+  cursor: pointer;
+}
+.note-error-btn:hover { background: rgba(0, 0, 0, 0.14); }
+
+/* ===== Loading: an outline of the note / list that is coming (Loader.tsx) ===== */
+.note-loading { background: var(--note-buttercream); }
+.skeleton-bar { height: 42px; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.skeleton-lines { display: grid; gap: 14px; padding: 20px 16px; }
+.skeleton-lines span,
+.list-loading span {
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.08);
+  animation: skeleton 1.2s ease-in-out infinite alternate;
+}
+.skeleton-lines span:first-child { height: 18px; }
+.list-loading { display: grid; gap: 10px; }
+.list-loading span { height: 62px; border-radius: 12px; background: rgba(0, 0, 0, 0.05); }
+[data-theme="dark"] .note-loading { background: #26262e; }
+[data-theme="dark"] .skeleton-bar { border-bottom-color: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .skeleton-lines span,
+[data-theme="dark"] .list-loading span { background: rgba(255, 255, 255, 0.08); }
+@keyframes skeleton {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
 }
 
-/* ===== Loading ===== */
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  position: relative;
+/* ===== Small animations =====
+   Presence.tsx keeps a popup for a moment after it closes; `data-closing` plays it out. */
+.presence { display: contents; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@keyframes pop-out { to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes rise-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes rise-out { to { opacity: 0; translate: 0 8px; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+.note-window { animation: fade-in 0.14s ease-out; }
+.color-picker, .more-menu, .new-note-menu { animation: pop-in 0.12s ease-out; }
+.note-toast, .notes-list-toast, .pn-sheet { animation: rise-in 0.18s ease-out; }
+.pn-overlay { animation: fade-in 0.18s ease-out; }
+.reminder-banner { animation: pop-in 0.16s ease-out, nudge 0.5s 0.16s ease-in-out; }
+@keyframes nudge {
+  20%, 60% { rotate: -2deg; }
+  40%, 80% { rotate: 2deg; }
+}
+[data-closing] { pointer-events: none; }
+[data-closing] > .color-picker, [data-closing] > .more-menu, [data-closing] > .new-note-menu,
+[data-closing] > .reminder-banner { animation: pop-out 0.13s ease-in forwards; pointer-events: none; }
+[data-closing] > .note-toast, [data-closing] > .notes-list-toast { animation: rise-out 0.18s ease-in forwards; pointer-events: none; }
+[data-closing] > .pn-overlay { animation: fade-out 0.18s ease-in forwards; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
-.loading-spinner::before {
-  content: '\270F';
-  font-size: 28px;
-  position: absolute;
-  animation: bounce 0.6s ease-in-out infinite;
+/* Keyboard focus is always visible; mouse clicks stay clean. */
+button:focus-visible,
+.notes-list-item:focus-visible {
+  outline: 2px solid #5b3df0;
+  outline-offset: 2px;
 }
-
-@keyframes bounce {
-  0%, 100% { transform: translateY(0) rotate(-5deg); }
-  50% { transform: translateY(-6px) rotate(5deg); }
-}
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] .notes-list-item:focus-visible { outline-color: #a892ff; }
 
 /* ===== Titlebar ===== */
 .note-titlebar {
@@ -309,57 +362,6 @@ html, body, #root {
     inset -1px -1px 3px rgba(255, 255, 255, 0.6);
 }
 
-/* ===== Highlighter Picker ===== */
-.highlighter-picker {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  padding: 6px 10px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  z-index: 100;
-  display: flex;
-  gap: 5px;
-}
-
-.highlighter-option {
-  width: 20px;
-  height: 28px;
-  border: none;
-  border-radius: 3px 3px 6px 6px;
-  cursor: pointer;
-  position: relative;
-  transition: transform 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.highlighter-option:hover {
-  transform: translateY(-4px);
-}
-
-.highlighter-option::before {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 8px;
-  height: 3px;
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 1px;
-}
-
-.highlighter-option.active::after {
-  content: '\2713';
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 9px;
-  color: rgba(0, 0, 0, 0.4);
-}
-
 /* ===== Highlight popover — appears above (or below) a text selection only ===== */
 /* Portaled to <body> and fixed-positioned so the note's overflow:hidden can't clip it. */
 .hl-popover {
@@ -368,8 +370,7 @@ html, body, #root {
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  background: #fff;
   border-radius: 12px;
   z-index: 9999;
   box-shadow:
@@ -550,9 +551,30 @@ html, body, #root {
 }
 .note-editor .cm-task-box {
   display: inline-block;
-  width: 1.4em;
+  position: relative;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.5em;
+  vertical-align: -0.1em;
+  border: 1.6px solid currentColor;
+  border-radius: 0.24em;
   cursor: pointer;
   user-select: none;
+}
+/* A comfortable click target around the small box. */
+.note-editor .cm-task-box::before { content: ''; position: absolute; inset: -6px; }
+.note-editor .cm-task-box:hover { background: rgba(0, 0, 0, 0.06); }
+.note-window.note-dark-bg .cm-task-box:hover { background: rgba(255, 255, 255, 0.12); }
+.note-editor .cm-task-box[data-checked="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0.24em;
+  top: 0.02em;
+  width: 0.24em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(42deg);
 }
 /* Inline-block keeps the line-through off the checkbox itself. */
 .note-editor .cm-task-done { text-decoration: line-through; opacity: 0.55; }
@@ -592,94 +614,6 @@ html, body, #root {
     linear-gradient(135deg, transparent 60%, rgba(0, 0, 0, 0.22) 60%, rgba(0, 0, 0, 0.22) 80%, transparent 80%);
 }
 
-/* ===== Delete Modal ===== */
-.delete-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.delete-modal {
-  background: white;
-  padding: 24px;
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  max-width: 260px;
-  text-align: center;
-  font-family: var(--font-hand);
-}
-
-.delete-modal-icon {
-  font-size: 40px;
-  margin-bottom: 8px;
-}
-
-.delete-modal-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-dark);
-  margin-bottom: 6px;
-}
-
-.delete-modal-message {
-  font-size: 15px;
-  color: var(--text-mid);
-  margin-bottom: 16px;
-  line-height: 1.4;
-}
-
-.delete-modal-buttons {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-.delete-modal-btn {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 20px;
-  font-family: var(--font-hand);
-  font-size: 15px;
-  cursor: pointer;
-  transition: box-shadow 0.1s, background 0.1s, filter 0.1s;
-  box-shadow:
-    3px 3px 6px rgba(0, 0, 0, 0.08),
-    -3px -3px 6px rgba(255, 255, 255, 0.9);
-}
-
-.delete-modal-btn:hover {
-  box-shadow:
-    4px 4px 8px rgba(0, 0, 0, 0.10),
-    -4px -4px 8px rgba(255, 255, 255, 0.95);
-}
-
-.delete-modal-btn:active {
-  transition-duration: 0s;
-  box-shadow:
-    inset 2px 2px 4px rgba(0, 0, 0, 0.08),
-    inset -2px -2px 4px rgba(255, 255, 255, 0.9);
-}
-
-.delete-modal-btn.cancel {
-  background: #f5f5f5;
-  color: var(--text-mid);
-}
-
-.delete-modal-btn.confirm {
-  background: #ffcdd2;
-  color: #c62828;
-  border-color: rgba(198, 40, 40, 0.15);
-}
-
-.delete-modal-btn.confirm:hover {
-  background: #ef9a9a;
-}
-
 /* ===== Scrollbar ===== */
 ::-webkit-scrollbar {
   width: 4px;
@@ -696,12 +630,6 @@ html, body, #root {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 0, 0, 0.2);
-}
-
-/* ===== Animations ===== */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ===== Notes List Window ===== */
@@ -753,14 +681,12 @@ html, body, #root {
 .notes-list-close-btn,
 .notes-list-minimize-btn,
 .notes-list-theme-btn {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
 }
 
 .notes-list-add-btn {
-  width: 34px;
-  height: 34px;
   border: none;
   background: #e4e4e4;
   border-radius: 10px;
@@ -792,8 +718,6 @@ html, body, #root {
 }
 
 .notes-list-close-btn {
-  width: 34px;
-  height: 34px;
   border: none;
   background: #e4e4e4;
   border-radius: 10px;
@@ -824,8 +748,6 @@ html, body, #root {
 }
 
 .notes-list-minimize-btn {
-  width: 34px;
-  height: 34px;
   border: none;
   background: #e4e4e4;
   border-radius: 10px;
@@ -927,17 +849,26 @@ html, body, #root {
   gap: 8px;
 }
 
-.notes-list-empty-icon {
-  font-size: 40px;
-  opacity: 0.4;
-  filter: grayscale(30%);
+.notes-list-empty-icon { opacity: 0.55; }
+.notes-list-empty-title {
+  max-width: 100%;
+  padding: 0 12px;
+  font-size: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-
-.notes-list-empty-hint {
-  font-size: 13px;
-  color: var(--text-light);
-  opacity: 0.7;
+.notes-list-empty-btn {
+  margin-top: 4px;
+  padding: 6px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--text-dark);
+  color: #fff;
+  font-family: var(--font-hand);
+  font-size: 17px;
+  cursor: pointer;
 }
+[data-theme="dark"] .notes-list-empty-btn { color: #18181a; }
 
 .notes-list-item {
   display: flex;
@@ -1179,7 +1110,7 @@ html, body, #root {
 
 /* ===== Toast (export feedback) ===== */
 .notes-list-toast {
-  position: absolute;
+  position: fixed;
   left: 12px;
   right: 12px;
   bottom: 14px;
@@ -1194,8 +1125,23 @@ html, body, #root {
   z-index: 500;
   text-align: center;
   white-space: normal;
-  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
 }
+.notes-list-toast-undo {
+  padding: 3px 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-family: var(--font-hand);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.notes-list-toast-undo:hover { background: rgba(255, 255, 255, 0.3); }
 
 /* ===== New-note / templates menu ===== */
 .new-note-wrap {
@@ -1311,7 +1257,7 @@ html, body, #root {
   /* Light text on near-black surfaces */
   --text-dark: #f1f1f5;
   --text-mid: #bcbcc8;
-  --text-light: #8c8c9a;
+  --text-light: #9a9aa8;
 
   /* Neumorphic surface + shadow pair — true dark, almost black */
   --nm-surface: #181819;
@@ -1368,10 +1314,6 @@ html, body, #root {
 }
 
 /* --- Highlighter popovers --- */
-[data-theme="dark"] .highlighter-picker {
-  background: #2a2a32;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-}
 [data-theme="dark"] .hl-popover {
   background: rgba(40, 40, 48, 0.95);
   box-shadow:
@@ -1385,28 +1327,6 @@ html, body, #root {
 [data-theme="dark"] .hl-popover-eraser:hover {
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
-}
-
-/* --- Delete / clear modal --- */
-[data-theme="dark"] .delete-modal {
-  background: #2a2a32;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-}
-[data-theme="dark"] .delete-modal-btn.cancel {
-  background: #33333d;
-  color: var(--text-mid);
-}
-[data-theme="dark"] .delete-modal-btn.confirm {
-  background: rgba(211, 47, 47, 0.22);
-  color: #ff8a80;
-}
-[data-theme="dark"] .delete-modal-btn.confirm:hover {
-  background: rgba(211, 47, 47, 0.35);
-}
-[data-theme="dark"] .delete-modal-btn {
-  box-shadow:
-    3px 3px 6px rgba(0, 0, 0, 0.4),
-    -3px -3px 6px rgba(255, 255, 255, 0.04);
 }
 
 /* --- Notes list window (neumorphic surfaces) --- */
@@ -1519,8 +1439,6 @@ html, body, #root {
 
 /* The theme toggle button in the notes list shares the neumorphic look */
 .notes-list-theme-btn {
-  width: 34px;
-  height: 34px;
   border: none;
   background: #e4e4e4;
   border-radius: 10px;
@@ -1648,9 +1566,7 @@ button:active:not(:disabled) > span {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(30, 30, 30, 0.28);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(30, 30, 30, 0.42);
 }
 .pn-sheet {
   width: 100%;
@@ -1850,7 +1766,7 @@ button:active:not(:disabled) > span {
   font-variant-numeric: tabular-nums;
 }
 
-[data-theme="dark"] .pn-overlay { background: rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .pn-overlay { background: rgba(0, 0, 0, 0.6); }
 [data-theme="dark"] .pn-sheet {
   background: #26262c;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);

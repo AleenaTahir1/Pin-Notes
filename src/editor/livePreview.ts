@@ -33,7 +33,9 @@ class TaskWidget extends WidgetType {
     const el = document.createElement('span');
     el.className = 'cm-task-box';
     el.dataset.checked = String(this.checked);
-    el.textContent = this.checked ? '☑' : '☐';
+    // Drawn in CSS, so it looks the same on every system and needs no symbol font.
+    el.setAttribute('role', 'checkbox');
+    el.setAttribute('aria-checked', String(this.checked));
     el.setAttribute('aria-label', this.checked ? 'Done' : 'To do');
     return el;
   }

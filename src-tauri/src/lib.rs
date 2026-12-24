@@ -1,5 +1,7 @@
+mod clipboard;
 mod commands;
 mod edge_dock;
+mod hidden;
 mod hotkey;
 mod import;
 mod pdf;
@@ -43,12 +45,15 @@ pub fn run() {
         .manage(NotesStorage::new())
         .manage(SettingsStore::new())
         .manage(edge_dock::DockedHidden::default())
+        .manage(hidden::HiddenNotes::default())
+        .manage(clipboard::LastCopy::default())
         .invoke_handler(tauri::generate_handler![
             get_settings,
             set_language,
             create_note,
             update_note,
             delete_note,
+            restore_note,
             open_note,
             open_notes_list,
             get_all_notes,
@@ -70,6 +75,9 @@ pub fn run() {
             export_pdf,
             import_file,
             set_note_content,
+            hidden::hide_note,
+            clipboard::copy_note,
+            clipboard::last_copy,
             reminders::set_note_reminder,
             reminders::dismiss_reminder,
             edge_dock::snap_note_to_edge,
@@ -87,6 +95,8 @@ pub fn run() {
                     eprintln!("[Pin Notes] Could not allow the images folder: {}", e);
                 }
             }
+
+            std::thread::spawn(clipboard::tidy);
 
             // Set up system tray
             if let Err(e) = tray::setup_tray(app.handle()) {
@@ -131,8 +141,9 @@ pub fn run() {
             {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || loop {
-                    std::thread::sleep(std::time::Duration::from_millis(400));
                     let storage = handle.state::<NotesStorage>();
+                    storage.wait_for_change();
+                    std::thread::sleep(std::time::Duration::from_millis(400));
                     match storage.flush() {
                         Ok(true) => {
                             let ids = storage.take_changed_ids();
@@ -148,7 +159,10 @@ pub fn run() {
                             let _ = handle.emit_to("notes-list", "notes-changed", ());
                         }
                         Ok(false) => {}
-                        Err(e) => eprintln!("[Pin Notes] Saving notes failed (will retry): {}", e),
+                        Err(e) => {
+                            eprintln!("[Pin Notes] Saving notes failed (will retry): {}", e);
+                            std::thread::sleep(std::time::Duration::from_secs(2));
+                        }
                     }
                 });
             }
@@ -173,7 +187,10 @@ pub fn run() {
                     let settings = handle.state::<SettingsStore>();
                     if let Some(vault) = settings.vault_path() {
                         let storage = handle.state::<NotesStorage>();
-                        sync::sync_once(&storage, std::path::Path::new(&vault));
+                        if sync::sync_once(&storage, std::path::Path::new(&vault)) {
+                            // Open notes pick up the new text (NoteWindow.tsx).
+                            let _ = handle.emit("notes-pulled", ());
+                        }
                     }
                 });
             }
@@ -201,6 +218,15 @@ pub fn run() {
                 // case we must let the app actually exit.
                 if code.is_none() {
                     api.prevent_exit();
+                }
+            }
+            // Click on the Dock icon: same as the menu bar icon.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { has_visible_windows, .. } => {
+                if !has_visible_windows || hidden::any(app_handle) {
+                    if let Err(e) = hidden::bring_back(app_handle) {
+                        eprintln!("Failed to bring a note back: {}", e);
+                    }
                 }
             }
             // Last chance to write anything typed in the final few hundred ms.

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 /// Persisted app settings. Currently just the Obsidian vault folder that notes
 /// are mirrored into for two-way sync. Stored next to notes.json.
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Settings {
     /// Absolute path to the folder notes are synced with (an Obsidian vault or a
     /// subfolder of one). `None` means sync is off.
@@ -25,6 +25,14 @@ pub struct Settings {
 
 fn default_language() -> String {
     "en".to_string()
+}
+
+// Not derived: a derived default has an empty language, which gave brand-new installs a
+// Chinese tray menu.
+impl Default for Settings {
+    fn default() -> Self {
+        Self { vault_path: None, edge_dock_enabled: false, auto_start: false, language: default_language() }
+    }
 }
 
 pub struct SettingsStore {
@@ -95,11 +103,11 @@ impl SettingsStore {
             .data
             .lock()
             .map(|d| d.language.clone())
-            .unwrap_or_else(|_| "zh".to_string());
-        if lang == "en" {
-            "en".to_string()
+            .unwrap_or_else(|_| default_language());
+        if lang == "zh" {
+            lang
         } else {
-            "zh".to_string()
+            default_language()
         }
     }
 
@@ -112,5 +120,20 @@ impl SettingsStore {
             data.language = language;
         }
         self.save()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_install_is_in_english() {
+        let store = SettingsStore { data: Mutex::new(Settings::default()), file_path: PathBuf::new() };
+        assert_eq!(store.language(), "en");
+        store.data.lock().unwrap().language = String::new(); // saved by older versions
+        assert_eq!(store.language(), "en");
+        store.data.lock().unwrap().language = "zh".into();
+        assert_eq!(store.language(), "zh");
     }
 }

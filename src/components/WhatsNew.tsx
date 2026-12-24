@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import type { Note } from '../types';
+import { Presence } from './Presence';
 import { useI18n, type MessageKey } from '../store/i18n';
 import { compareVersions } from './UpdateChecker';
 
@@ -62,32 +62,23 @@ export function WhatsNew() {
   };
 
   return (
-    <AnimatePresence>
-      {version && (
-        <motion.div
+    <Presence show={!!version} ms={180}>
+        <div
           className="pn-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
           onClick={close}
         >
-          <motion.div
+          <div
             className="pn-sheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby="pn-whatsnew-title"
-            initial={{ opacity: 0, y: 14, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="pn-sheet-hero">
               <img src="/logo.png" alt="" className="pn-logo" />
               <span className="pn-badge">{t('whatsNew.badge')}</span>
             </div>
-            <h3 id="pn-whatsnew-title" className="pn-sheet-title">{t('whatsNew.title', { version })}</h3>
+            <h3 id="pn-whatsnew-title" className="pn-sheet-title">{t('whatsNew.title', { version: version ?? '' })}</h3>
             <div className="pn-notes">
               <ul>
                 {ITEMS.map((k) => (
@@ -98,9 +89,8 @@ export function WhatsNew() {
             <button className="pn-btn primary" onClick={close} autoFocus>
               {t('whatsNew.ok')}
             </button>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+    </Presence>
   );
 }

@@ -1,7 +1,8 @@
+use crate::hidden::HiddenNotes;
 use crate::settings::{Settings, SettingsStore};
 use crate::storage::{Note, NotesStorage};
 use crate::window::{create_notes_list_window, note_label, show_note, spawn_new_note};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Full app settings for the frontend (edge docking is read by every note window).
 #[tauri::command]
@@ -47,16 +48,22 @@ pub async fn delete_note(
     settings: State<'_, SettingsStore>,
     id: String,
 ) -> Result<(), String> {
+    app.state::<HiddenNotes>().remove(&id);
     if let Some(window) = app.get_webview_window(&note_label(&id)) {
         let _ = window.close();
     }
-    let images = storage
-        .get_note(&id)?
-        .map(|n| crate::storage::image_refs(&n.content))
-        .unwrap_or_default();
     storage.delete_note(&id)?;
-    storage.remove_unused_images(&images);
     mirror_delete(&settings, &id);
+    Ok(())
+}
+
+/// Undo in the notes list: bring a just-deleted note back, open again if it was open.
+#[tauri::command]
+pub async fn restore_note(app: AppHandle, storage: State<'_, NotesStorage>, id: String) -> Result<(), String> {
+    let note = storage.restore_note(&id)?;
+    if note.is_visible {
+        show_note(&app, &id, false)?;
+    }
     Ok(())
 }
 
@@ -130,7 +137,6 @@ pub async fn set_note_content(app: AppHandle, storage: State<'_, NotesStorage>, 
     let mut note = storage.get_note(&id)?.ok_or("Note not found")?;
     note.content = content.clone();
     storage.update_note(note)?;
-    use tauri::Emitter;
     let _ = app.emit_to(note_label(&id).as_str(), "note-content-changed", content);
     Ok(())
 }
@@ -168,6 +174,7 @@ pub async fn get_note(storage: State<'_, NotesStorage>, id: String) -> Result<Op
 /// Close a note window (it stays in the list and can be reopened).
 #[tauri::command]
 pub async fn close_note(app: AppHandle, storage: State<'_, NotesStorage>, id: String) -> Result<(), String> {
+    app.state::<HiddenNotes>().remove(&id);
     storage.update_note_with(&id, false, |n| n.is_visible = false)?;
     if let Some(window) = app.get_webview_window(&note_label(&id)) {
         let _ = window.close();
@@ -210,12 +217,15 @@ pub async fn show_all_notes(app: AppHandle) -> Result<(), String> {
 /// two in sync. See OBSIDIAN_INTEGRATION.md.
 #[tauri::command]
 pub async fn set_obsidian_vault(
+    app: AppHandle,
     storage: State<'_, NotesStorage>,
     settings: State<'_, SettingsStore>,
     dir: String,
 ) -> Result<usize, String> {
     settings.set_vault_path(Some(dir.clone()))?;
-    crate::sync::sync_once(&storage, std::path::Path::new(&dir));
+    if crate::sync::sync_once(&storage, std::path::Path::new(&dir)) {
+        let _ = app.emit("notes-pulled", ());
+    }
     Ok(storage.get_all_notes()?.len())
 }
 

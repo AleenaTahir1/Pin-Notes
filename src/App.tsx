@@ -1,52 +1,23 @@
-import { useEffect, useState } from 'react';
-import { NoteWindow } from './components/NoteWindow';
-import { NotesList } from './components/NotesList';
+import { lazy, Suspense } from 'react';
+import { NoteLoader } from './components/Loader';
 import { TooltipLayer } from './components/TooltipLayer';
-import { useTheme } from './store/theme';
+import './store/theme';
 import './styles/notes.css';
 
+// Each window only loads the code it shows: the list never loads the editor.
+const NoteWindow = lazy(() => import('./components/NoteWindow').then((m) => ({ default: m.NoteWindow })));
+const NotesList = lazy(() => import('./components/NotesList').then((m) => ({ default: m.NotesList })));
+
+const params = new URLSearchParams(window.location.search);
+const isList = params.get('view') === 'list';
+const noteId = params.get('noteId');
+
 function App() {
-  const [noteId, setNoteId] = useState<string | null>(null);
-  const [view, setView] = useState<'note' | 'list'>('note');
-  const theme = useTheme();
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-
-    const viewParam = params.get('view');
-    if (viewParam === 'list') {
-      setView('list');
-      return;
-    }
-
-    const id = params.get('noteId');
-    if (id) {
-      setNoteId(id);
-    }
-  }, []);
-
-  if (view === 'list') {
-    return (
-      <>
-        <NotesList />
-        <TooltipLayer />
-      </>
-    );
-  }
-
-  if (!noteId) {
-    return (
-      <div className="note-window loading" style={{ backgroundColor: theme === 'dark' ? '#1c1c20' : '#fff9c4' }}>
-        <div className="loading-spinner" />
-      </div>
-    );
-  }
-
   return (
-    <>
-      <NoteWindow noteId={noteId} />
+    <Suspense fallback={isList ? <div className="notes-list-window" /> : <NoteLoader />}>
+      {isList ? <NotesList /> : noteId ? <NoteWindow noteId={noteId} /> : <NoteLoader />}
       <TooltipLayer />
-    </>
+    </Suspense>
   );
 }
 

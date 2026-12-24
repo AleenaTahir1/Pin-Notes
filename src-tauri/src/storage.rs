@@ -5,7 +5,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
 
 fn default_true() -> bool {
     true
@@ -135,6 +135,10 @@ pub struct NotesStorage {
     changed_ids: Mutex<HashSet<String>>,
     /// One writer at a time (the background flusher and the exit flush can race).
     write_lock: Mutex<()>,
+    /// Wakes the background writer, so it sleeps (no timer) while nothing changes.
+    wake: (Mutex<()>, Condvar),
+    /// Notes deleted since the app started, for Undo.
+    deleted: Mutex<Vec<Note>>,
 }
 
 impl NotesStorage {
@@ -150,6 +154,8 @@ impl NotesStorage {
             dirty: AtomicBool::new(false),
             changed_ids: Mutex::new(HashSet::new()),
             write_lock: Mutex::new(()),
+            wake: (Mutex::new(()), Condvar::new()),
+            deleted: Mutex::new(Vec::new()),
         }
     }
 
@@ -158,6 +164,19 @@ impl NotesStorage {
             ids.insert(id.to_string());
         }
         self.dirty.store(true, Ordering::SeqCst);
+        let _guard = self.wake.0.lock();
+        self.wake.1.notify_all();
+    }
+
+    /// Sleep until something needs saving.
+    pub fn wait_for_change(&self) {
+        let Ok(mut guard) = self.wake.0.lock() else { return };
+        while !self.dirty.load(Ordering::SeqCst) {
+            match self.wake.1.wait(guard) {
+                Ok(g) => guard = g,
+                Err(_) => return,
+            }
+        }
     }
 
     /// Write to disk now if anything changed. Called by the background writer every few
@@ -196,9 +215,18 @@ impl NotesStorage {
 
     /// Save edits coming from a note window. Only the fields the window owns are taken;
     /// position, visibility, pin and on-top are managed by the app, so a stale copy
-    /// from the window can't undo them.
+    /// from the window can't undo them. Windows also save when they lose focus: with
+    /// nothing changed, that is not an edit (no new date, no file write).
     pub fn update_note(&self, edited: Note) -> Result<Note, String> {
-        self.update_note_with(&edited.id, true, |n| {
+        let now = self.get_note(&edited.id)?.ok_or("Note not found")?;
+        let changed = now.content != edited.content
+            || now.color != edited.color
+            || now.font != edited.font
+            || now.font_size != edited.font_size;
+        if !changed && now.width == edited.width && now.height == edited.height {
+            return Ok(now);
+        }
+        self.update_note_with(&edited.id, changed, |n| {
             n.content = edited.content.clone();
             n.color = edited.color.clone();
             n.font = edited.font.clone();
@@ -233,10 +261,23 @@ impl NotesStorage {
 
     pub fn delete_note(&self, id: &str) -> Result<(), String> {
         let mut data = self.data.lock().map_err(|e| e.to_string())?;
-        data.notes.retain(|n| n.id != id);
+        let gone = data.notes.iter().position(|n| n.id == id).map(|i| data.notes.remove(i));
         drop(data);
+        if let (Some(note), Ok(mut deleted)) = (gone, self.deleted.lock()) {
+            deleted.push(note);
+        }
         self.mark(None);
         Ok(())
+    }
+
+    /// Undo a delete. The note's pictures are still there: unused pictures are only
+    /// tidied when the app starts.
+    pub fn restore_note(&self, id: &str) -> Result<Note, String> {
+        let mut deleted = self.deleted.lock().map_err(|e| e.to_string())?;
+        let i = deleted.iter().rposition(|n| n.id == id).ok_or("Note not found")?;
+        let note = deleted.remove(i);
+        drop(deleted);
+        self.create_note(note)
     }
 
     pub fn get_all_notes(&self) -> Result<Vec<Note>, String> {
@@ -281,6 +322,11 @@ impl NotesStorage {
     /// being pasted right now is never caught.
     pub fn remove_orphan_images(&self, min_age: std::time::Duration) -> usize {
         let Ok(notes) = self.get_all_notes() else { return 0 };
+        // If the notes file was ever damaged (or there are no notes at all), the pictures
+        // may belong to notes that can still be recovered: leave them alone.
+        if notes.is_empty() || self.was_damaged() {
+            return 0;
+        }
         let Ok(entries) = fs::read_dir(self.images_dir()) else { return 0 };
         let mut removed = 0;
         for entry in entries.flatten() {
@@ -297,6 +343,14 @@ impl NotesStorage {
             }
         }
         removed
+    }
+
+    fn was_damaged(&self) -> bool {
+        let prefix = format!("{}.corrupt-", self.file_path.file_name().unwrap_or_default().to_string_lossy());
+        self.file_path
+            .parent()
+            .and_then(|d| fs::read_dir(d).ok())
+            .is_some_and(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with(&prefix)))
     }
 
     /// A pasted image as a `data:` URL, so it can travel inside copied HTML and
@@ -332,20 +386,6 @@ impl NotesStorage {
             }
         }
         Ok(())
-    }
-
-    /// Delete the given images unless another note still uses them.
-    pub fn remove_unused_images(&self, candidates: &[String]) {
-        let Ok(notes) = self.get_all_notes() else { return };
-        let dir = self.images_dir();
-        for path in candidates {
-            if notes.iter().any(|n| n.content.contains(path.as_str())) {
-                continue;
-            }
-            if let Some(name) = path.strip_prefix("images/") {
-                let _ = fs::remove_file(dir.join(name));
-            }
-        }
     }
 }
 
@@ -502,14 +542,15 @@ mod tests {
         s.create_note(a).unwrap();
         s.create_note(b).unwrap();
         assert_eq!(image_refs(&format!("![]({}) ![](images/../etc)", path)), vec![path.clone()]);
-        // still used by b: kept
+        let file = s.images_dir().join(&path["images/".len()..]);
+        // Undo after a delete brings the note back with its picture
         s.delete_note("a").unwrap();
-        s.remove_unused_images(std::slice::from_ref(&path));
-        assert!(s.images_dir().join(&path["images/".len()..]).exists());
-        // no one uses it any more: removed
         s.delete_note("b").unwrap();
-        s.remove_unused_images(std::slice::from_ref(&path));
-        assert!(!s.images_dir().join(&path["images/".len()..]).exists());
+        assert!(file.exists());
+        assert!(s.restore_note("a").unwrap().content.contains(&path));
+        assert!(s.restore_note("a").is_err());
+        assert_eq!(s.remove_orphan_images(std::time::Duration::ZERO), 0);
+        assert!(file.exists());
         assert!(s.save_image(&[], "png").is_err());
         assert!(s.save_image(&[1], "exe").unwrap().ends_with(".png"));
     }
@@ -528,6 +569,53 @@ mod tests {
         assert_eq!(s.remove_orphan_images(std::time::Duration::ZERO), 1);
         assert!(s.images_dir().join(&used["images/".len()..]).exists());
         assert!(!s.images_dir().join(&orphan["images/".len()..]).exists());
+    }
+
+    #[test]
+    fn only_real_edits_change_the_date() {
+        let s = NotesStorage::at(tmp("no-op"));
+        let mut n = Note::new("a".into(), "#fff".into(), 0, 0);
+        n.updated_at = 100;
+        s.create_note(n.clone()).unwrap();
+        s.flush().unwrap();
+        s.take_changed_ids();
+        // clicking away without typing
+        assert_eq!(s.update_note(n.clone()).unwrap().updated_at, 100);
+        assert!(!s.flush().unwrap());
+        // resizing is remembered, but isn't an edit
+        n.width = 400;
+        assert_eq!(s.update_note(n.clone()).unwrap().updated_at, 100);
+        assert!(s.flush().unwrap() && s.take_changed_ids().is_empty());
+        n.content = "typed".into();
+        assert!(s.update_note(n).unwrap().updated_at > 100);
+        assert_eq!(s.take_changed_ids(), vec!["a".to_string()]);
+    }
+
+    /// A damaged notes file must not take the pictures with it.
+    #[test]
+    fn pictures_survive_a_damaged_notes_file() {
+        let p = tmp("damaged-images");
+        let img = NotesStorage::at(p.clone()).save_image(&[1], "png").unwrap();
+        let file = p.parent().unwrap().join(&img);
+        fs::write(&p, "{ not json").unwrap();
+        let s = NotesStorage::at(p);
+        s.create_note(Note::new("fresh".into(), "#fff".into(), 0, 0)).unwrap();
+        assert_eq!(s.remove_orphan_images(std::time::Duration::ZERO), 0);
+        assert!(file.exists());
+    }
+
+    #[test]
+    fn the_writer_wakes_only_for_changes() {
+        let s = std::sync::Arc::new(NotesStorage::at(tmp("wake")));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let waiting = s.clone();
+        std::thread::spawn(move || {
+            waiting.wait_for_change();
+            let _ = tx.send(());
+        });
+        assert!(rx.recv_timeout(std::time::Duration::from_millis(150)).is_err());
+        s.create_note(Note::new("a".into(), "#fff".into(), 0, 0)).unwrap();
+        assert!(rx.recv_timeout(std::time::Duration::from_secs(2)).is_ok());
     }
 
     #[test]

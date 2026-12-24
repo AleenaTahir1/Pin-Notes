@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import { useI18n } from '../store/i18n';
 import type { ExportFormat } from '../editor/exportNote';
 import { formatReminder, fromLocalInput, reminderPresets, toLocalInput } from '../editor/reminders';
@@ -77,16 +76,12 @@ export function MoreMenu({ fontSize, reminderAt, extraButtons, onSave, onRemind,
     };
   }, [onLayout]);
   return (
-    <motion.div
+    <div
       ref={ref}
       className="more-menu"
       role="menu"
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-      transition={{ duration: 0.12 }}
     >
       {page === 'remind' ? (
         <>
@@ -187,6 +182,6 @@ export function MoreMenu({ fontSize, reminderAt, extraButtons, onSave, onRemind,
           </div>
         </>
       )}
-    </motion.div>
+    </div>
   );
 }

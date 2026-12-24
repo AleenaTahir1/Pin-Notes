@@ -62,7 +62,7 @@ PinNotes gives you floating sticky notes that pin to your desktop — always on 
 - **Multiple note colors** — 8 pastel themes to color-code your notes
 - **Font & text size** — Switch fonts (Handwriting, Clean, Mono) and step text size up/down — each note remembers both
 - **Freeform sizing** — Drag any corner or edge to resize, all the way down to a thin one-line note; each note reopens at the size you left it
-- **System tray** — Quick actions from the tray icon (new note, notes list, show all, quit). Notes stay out of the taskbar; the – button hides a note and All notes or the tray brings it back
+- **System tray** — Quick actions from the tray icon (new note, notes list, show all, quit). Notes stay out of the taskbar; the – button hides a note and a click on the tray icon brings it back
 - **Global shortcuts** — Create notes and open the list from anywhere on your desktop
 - **Safe auto-save** — Notes save on their own within half a second, written safely with a backup copy so a crash or power cut can't wipe them
 - **Remembers where you put them** — Notes reopen where you left them, and new notes open next to your mouse
@@ -197,7 +197,7 @@ PinNotes/
 │   │   ├── NoteEditor.tsx  # Note content editor
 │   │   ├── ColorPicker.tsx # Note color selection
 │   │   ├── UpdateChecker.tsx      # Auto-update banner
-│   │   └── DeleteModal.tsx # Delete confirmation
+│   │   └── Presence.tsx    # Popup open/close animation
 │   ├── hooks/              # Custom React hooks
 │   ├── store/              # Zustand state management
 │   ├── styles/             # CSS styles
@@ -221,7 +221,6 @@ PinNotes/
 
 - **Frontend** — React 19, TypeScript, Zustand
 - **Backend** — Rust, Tauri 2
-- **Animations** — Framer Motion
 - **Markdown** — Two-way Obsidian sync (custom highlight syntax `==text==`)
 - **UI Style** — Neumorphic design
 - **Build** — Vite

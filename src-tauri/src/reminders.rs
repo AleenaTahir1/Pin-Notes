@@ -38,8 +38,11 @@ pub fn due(notes: &[crate::storage::Note], now: i64) -> Vec<String> {
 /// Pop up every note whose reminder is due.
 pub fn fire_due(app: &AppHandle) {
     let storage = app.state::<NotesStorage>();
-    let Ok(notes) = storage.get_all_notes() else { return };
-    for id in due(&notes, chrono::Utc::now().timestamp()) {
+    let ids = match storage.data.lock() {
+        Ok(data) => due(&data.notes, chrono::Utc::now().timestamp()),
+        Err(_) => return,
+    };
+    for id in ids {
         let _ = storage.update_note_with(&id, false, |n| {
             n.reminder_at = None;
             n.reminder_ringing = true;

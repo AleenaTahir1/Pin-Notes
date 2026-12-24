@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Compartment, EditorState, TransactionSpec } from '@codemirror/state';
 import { EditorView, keymap, placeholder, drawSelection } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, selectAll } from '@codemirror/commands';
 import { HighlighterColor } from '../types';
 import { noteMarkdown } from '../editor/markdown';
 import { livePreview, previewFacet } from '../editor/livePreview';
 import { applyHighlight, removeHighlight } from '../editor/highlight';
-import { dropImages, pasteImages } from '../editor/images';
-import { copyWithImages } from '../editor/exportNote';
+import { dropImages } from '../editor/images';
+import { noteClipboard } from '../editor/clipboard';
 import { findInNote, toggleFind } from '../editor/find';
 import { useI18n, type MessageKey } from '../store/i18n';
 
@@ -35,6 +35,14 @@ const HL_ORDER: HighlighterColor[] = ['yellow', 'pink', 'green', 'blue', 'purple
 // Keep about a line and a half of room under the caret, so writing at the bottom of
 // the note turns the page early instead of typing against (or past) the edge.
 const scrollRoom = EditorView.scrollMargins.of((view) => ({ top: 8, bottom: Math.round(view.defaultLineHeight * 1.5) }));
+
+// Preview is read-only but can still be focused, so Select all, Copy and Find work in it.
+const editMode = (preview: boolean) => [
+  previewFacet.of(preview),
+  EditorView.editable.of(!preview),
+  EditorState.readOnly.of(preview),
+  preview ? EditorView.contentAttributes.of({ tabindex: '0' }) : [],
+];
 
 /**
  * The note editor. The document is the stored markdown itself (no HTML conversion),
@@ -102,15 +110,14 @@ export function NoteEditor({
           EditorView.lineWrapping,
           noteMarkdown(),
           livePreview,
-          pasteImages,
+          noteClipboard,
           dropImages,
-          copyWithImages,
           findInNote,
           scrollRoom,
           placeholderRef.current.of(placeholder(t('editor.placeholder'))),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', 'aria-label': 'Note text' }),
-          modeRef.current.of([previewFacet.of(false), EditorView.editable.of(true)]),
+          modeRef.current.of(editMode(false)),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) {
               const text = u.state.doc.toString();
@@ -133,9 +140,17 @@ export function NoteEditor({
     // The title-bar magnifier, and Ctrl+F / Cmd+F even when the editor isn't focused.
     const onFind = () => toggleFind(view);
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f' && !view.dom.contains(e.target as Node)) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || view.dom.contains(e.target as Node)) return;
+      if ((e.target as HTMLElement).closest?.('input')) return;
+      const key = e.key.toLowerCase();
+      if (key === 'f') {
         e.preventDefault();
         toggleFind(view);
+      } else if (key === 'a') {
+        // Select the note's text, not the whole window (buttons and all).
+        e.preventDefault();
+        view.focus();
+        selectAll(view);
       }
     };
     window.addEventListener('pinnotes:find', onFind);
@@ -172,7 +187,7 @@ export function NoteEditor({
   // Preview: read-only with every marker hidden.
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: modeRef.current.reconfigure([previewFacet.of(previewMode), EditorView.editable.of(!previewMode)]),
+      effects: modeRef.current.reconfigure(editMode(previewMode)),
     });
     if (previewMode) setAnchor(null);
   }, [previewMode]);

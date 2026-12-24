@@ -36,6 +36,7 @@ export function installMockTauri() {
   if (location.search.includes('whatsnew')) {
     localStorage.setItem('pinnotes-seen-version', '1.0.10');
   }
+  const deleted = new Map<string, Note>();
   // ?reminder gives the to-do note a reminder later today (notes list preview).
   if (location.search.includes('reminder')) {
     const n = notes.get('todo');
@@ -85,6 +86,23 @@ export function installMockTauri() {
         if (n) notes.set(n.id, { ...n, reminder_ringing: false });
         return null;
       }
+      case 'delete_note': {
+        const n = notes.get(a.id as string);
+        if (n) deleted.set(n.id, n);
+        notes.delete(a.id as string);
+        return null;
+      }
+      case 'restore_note': {
+        const n = deleted.get(a.id as string);
+        if (n) notes.set(n.id, n);
+        return null;
+      }
+      case 'hide_note':
+      case 'copy_note':
+        (window as unknown as { __lastCopy: unknown }).__lastCopy = { cmd, ...a };
+        return null;
+      case 'last_copy':
+        return null;
       case 'set_note_on_top':
       case 'close_note':
       case 'open_note':

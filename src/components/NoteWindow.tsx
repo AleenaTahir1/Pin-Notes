@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getCurrentWindow, currentMonitor, LogicalSize, LogicalPosition } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -7,6 +6,8 @@ import { useNoteStore } from '../store/noteStore';
 import { NoteEditor } from './NoteEditor';
 import { ColorPicker } from './ColorPicker';
 import { MoreMenu } from './MoreMenu';
+import { NoteLoader } from './Loader';
+import { Presence } from './Presence';
 import { saveNoteAs, type ExportFormat } from '../editor/exportNote';
 import { formatReminder } from '../editor/reminders';
 import { NOTE_FONTS, toDarkPastel, lightenColor, isDarkColor, DEFAULT_FONT_SIZE, stepFontSize, hasMarkdown } from '../types';
@@ -108,24 +109,24 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
   // Persist the window size after the user finishes resizing (debounced). Covers both
   // the corner handle and any OS edge-resize. Tiny sizes (minimize transients) are ignored.
   useEffect(() => {
-    const win = getCurrentWindow();
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let factor = 1;
-    win.scaleFactor().then((f) => { factor = f; }).catch(() => {});
-    const unlistenP = win.onResized(({ payload }) => {
+    // The page's own size is already in logical px, so it is right on every screen,
+    // whatever its scaling.
+    const onResize = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        const w = payload.width / factor;
-        const h = payload.height / factor;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
         if (w < 80 || h < 62) return; // ignore minimize / transient sizes (below the min)
         // Not while the window is grown for the ⋯ menu, or being put back afterwards.
         if (menuGrowRef.current || performance.now() < restoringUntilRef.current) return;
         setSize(w, h);
       }, 400);
-    });
+    };
+    window.addEventListener('resize', onResize);
     return () => {
       if (timer) clearTimeout(timer);
-      unlistenP.then((un) => un()).catch(() => {});
+      window.removeEventListener('resize', onResize);
     };
   }, [setSize]);
 
@@ -139,45 +140,26 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     };
   }, []);
 
-  // Only poll for external (Obsidian) edits when a vault is actually connected.
-  // When it isn't (the common case) nothing external changes the note, so we skip
-  // the per-window polling entirely to save CPU/battery.
-  const [syncing, setSyncing] = useState(false);
+  // Text changed in Obsidian (the app says so after a sync). Not while the user is typing
+  // here, so in-progress words are never replaced; it is picked up when they leave.
   useEffect(() => {
-    let active = true;
-    const check = () =>
-      invoke<string | null>('get_sync_status')
-        .then((v) => active && setSyncing(!!v))
-        .catch(() => {});
-    check();
-    const id = setInterval(check, 20000); // re-check vault status occasionally (cheap)
+    const typing = () => document.hasFocus() && !!document.activeElement?.closest('.cm-editor');
+    let missed = false;
+    const unlistenP = listen('notes-pulled', () => {
+      if (typing()) missed = true;
+      else pullExternal();
+    });
+    const onBlur = () => {
+      if (!missed) return;
+      missed = false;
+      pullExternal();
+    };
+    window.addEventListener('blur', onBlur);
     return () => {
-      active = false;
-      clearInterval(id);
+      window.removeEventListener('blur', onBlur);
+      unlistenP.then((un) => un()).catch(() => {});
     };
-  }, []);
-
-  // Pick up edits made to this note inside Obsidian. Only refresh while the user is
-  // NOT typing in this note's editor, so we never clobber in-progress input.
-  useEffect(() => {
-    if (!syncing) return;
-    const interval = setInterval(() => {
-      const editingHere = !!document.activeElement?.closest('.cm-editor');
-      if (!editingHere) pullExternal();
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [syncing, pullExternal]);
-
-  useEffect(() => {
-    const handleClickOutside = () => {
-      if (showColorPicker) setShowColorPicker(false);
-    };
-
-    if (showColorPicker) {
-      document.addEventListener('click', handleClickOutside);
-      return () => document.removeEventListener('click', handleClickOutside);
-    }
-  }, [showColorPicker]);
+  }, [pullExternal]);
 
   // QQ-style edge docking: read the current setting, and react to tray toggles.
   // Turning the feature off reveals any hidden note immediately.
@@ -220,7 +202,7 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
       // hasFocus() 保证只有窗口真正持有时才算“编辑中”，避免残留的 DOM 焦点
       // （点过一次编辑器后 activeElement 不会自动清空）把隐藏永久拦截掉。
       const editing =
-        document.hasFocus() && !!document.activeElement?.closest('.note-editable');
+        document.hasFocus() && !!document.activeElement?.closest('.cm-editor');
       if (editing || mouseInsideRef.current) return false;
     }
     try {
@@ -319,11 +301,12 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
         // fall through and start dragging anyway
       }
     }
-    // 开始拖动说明用户已离开编辑状态：清掉编辑器残留焦点，
-    // 否则后续自动收起会被“正在编辑”误判一直拦截。
+    // With edge docking on, dragging means the user is done typing: drop the caret, or
+    // the note would never tuck itself away.
     if (
+      edgeDockEnabled &&
       document.activeElement instanceof HTMLElement &&
-      document.activeElement.closest('.note-editable')
+      document.activeElement.closest('.cm-editor')
     ) {
       document.activeElement.blur();
     }
@@ -336,22 +319,22 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     } finally {
       setIsDragging(false);
     }
-  }, [noteId]);
+  }, [noteId, edgeDockEnabled]);
 
   const handleClose = useCallback(async () => {
     await closeNote();
   }, [closeNote]);
 
-  // Notes have no taskbar button, so "minimize" hides the note; it comes back from the
-  // notes list (click it) or the tray (Show All Notes).
+  // Notes have no taskbar button, so "minimize" hides the note; clicking the tray / menu
+  // bar icon brings it back (src-tauri/src/hidden.rs).
   const handleMinimize = useCallback(async () => {
     try {
       await save();
-      await getCurrentWindow().hide();
+      await invoke('hide_note', { id: noteId });
     } catch (err) {
       console.warn('Hide failed:', err);
     }
-  }, [save]);
+  }, [save, noteId]);
 
   const onTop = note?.always_on_top !== false;
   const handleToggleOnTop = useCallback(() => {
@@ -393,12 +376,13 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
   }, []);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.ctrlKey && e.key === 'w') {
-      e.preventDefault();
-      handleClose();
-    }
     const mod = e.ctrlKey || e.metaKey;
     if (!mod || e.altKey) return;
+    if (e.key.toLowerCase() === 'w') {
+      e.preventDefault();
+      handleClose();
+      return;
+    }
     // Ctrl/Cmd+S: Save as…   Ctrl/Cmd + / −: text size
     if (e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -412,17 +396,30 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
     }
   }, [handleClose, handleIncreaseFont, handleDecreaseFont]);
 
-  // Close the ⋯ menu on any click outside it.
+  // Close the ⋯ menu and the colours on a click outside, or with Esc.
+  const popupOpen = showMore || showColorPicker;
   useEffect(() => {
-    if (!showMore) return;
-    const close = () => setShowMore(false);
+    if (!popupOpen) return;
+    const close = () => {
+      setShowMore(false);
+      setShowColorPicker(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
     document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
-  }, [showMore]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [popupOpen]);
 
+  const toastTimer = useRef(0);
   const flash = useCallback((message: string) => {
     setToast(message);
-    window.setTimeout(() => setToast(null), 2600);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
   // Reminders: set from the ⋯ menu; when one fires (reminders.rs) the note pops up and
@@ -508,7 +505,7 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
         );
       case 'color':
         return (
-          <button key={k} className="titlebar-btn color-btn" onClick={act(() => setShowColorPicker((v) => !v))} title={t('note.changeColor')}>
+          <button key={k} className="titlebar-btn color-btn" onClick={act(() => { setShowMore(false); setShowColorPicker((v) => !v); })} title={t('note.changeColor')}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c3.1 0 5.6-2.5 5.6-5.6C23 5.8 18.1 2 12 2z" />
               <circle cx="8" cy="10" r="1.5" fill="currentColor" stroke="none" />
@@ -645,34 +642,28 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
   const isDarkBg = isDarkColor(displayColor);
 
   if (isLoading) {
-    return (
-      <div className="note-window loading">
-        <div className="loading-spinner" />
-      </div>
-    );
+    return <NoteLoader />;
   }
 
   if (!note) {
     return (
-      <div className="note-window error">
+      <div className="note-window error" data-tauri-drag-region>
         <p>{t('note.notFound')}</p>
+        <button type="button" className="note-error-btn" onClick={() => getCurrentWindow().close()}>
+          {t('update.close')}
+        </button>
       </div>
     );
   }
 
   return (
     <>
-      <motion.div
+      <div
         className={`note-window ${isDragging ? 'dragging' : ''} ${isDarkBg ? 'note-dark-bg' : ''}`}
         style={{
           backgroundColor: displayColor,
           '--note-font': currentFont,
         } as React.CSSProperties}
-        // Flat (2D) on purpose: a 3D tilt blurs text and causes caret repaint glitches
-        // in WebView2's transparent windows.
-        initial={{ scale: 0.985, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.16, ease: 'easeOut' }}
         onKeyDown={handleKeyDown}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -688,17 +679,13 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
               top, ⋯, hide, close. Buttons that don't fit a narrow note move into ⋯. */}
           <div className="titlebar-left">
             {LEFT_BUTTONS.filter((k) => shown.has(k)).map((k) => tbButton(k, false))}
-            <AnimatePresence>
-              {showColorPicker && (
-                <ColorPicker
-                  key="color-picker"
-                  currentColor={note.color}
-                  onColorChange={setColor}
-                  isOpen={showColorPicker}
-                  onClose={() => setShowColorPicker(false)}
-                />
-              )}
-            </AnimatePresence>
+            <Presence show={showColorPicker}>
+              <ColorPicker
+                currentColor={note.color}
+                onColorChange={setColor}
+                onClose={() => setShowColorPicker(false)}
+              />
+            </Presence>
           </div>
 
           <div className="titlebar-right">
@@ -708,6 +695,7 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                 className={`titlebar-btn more-btn ${showMore ? 'active' : ''}`}
                 onClick={(e) => {
                   e.stopPropagation();
+                  setShowColorPicker(false);
                   setShowMore((v) => !v);
                 }}
                 title={`${t('note.more')} (${/Mac/.test(navigator.platform) ? '⌘S' : 'Ctrl+S'})`}
@@ -720,21 +708,18 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
                   <circle cx="19" cy="12" r="2" />
                 </svg>
               </button>
-              <AnimatePresence>
-                {showMore && (
-                  <MoreMenu
-                    key="more"
-                    fontSize={fontSize}
-                    reminderAt={reminderAt}
-                    extraButtons={overflow.length ? overflow.map((k) => tbButton(k, true)) : null}
-                    onSave={handleSave}
-                    onRemind={(at) => setReminder(at)}
-                    onSmaller={handleDecreaseFont}
-                    onLarger={handleIncreaseFont}
-                    onLayout={fitMenu}
-                  />
-                )}
-              </AnimatePresence>
+              <Presence show={showMore}>
+                <MoreMenu
+                  fontSize={fontSize}
+                  reminderAt={reminderAt}
+                  extraButtons={overflow.length ? overflow.map((k) => tbButton(k, true)) : null}
+                  onSave={handleSave}
+                  onRemind={(at) => setReminder(at)}
+                  onSmaller={handleDecreaseFont}
+                  onLarger={handleIncreaseFont}
+                  onLayout={fitMenu}
+                />
+              </Presence>
             </div>
             <button
               className="titlebar-btn minimize-btn"
@@ -762,15 +747,10 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
           </div>
         </div>
 
-        <AnimatePresence>
-          {ringing && (
-            <motion.div
+        <Presence show={ringing}>
+            <div
               className="reminder-banner"
               role="alert"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0, rotate: [0, -2, 2, -2, 2, 0] }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.5 }}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
@@ -783,9 +763,8 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
               <button type="button" className="reminder-banner-btn primary" onClick={dismissReminder}>
                 {t('remind.done')}
               </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </div>
+        </Presence>
 
         <div className="note-content">
           <NoteEditor
@@ -798,28 +777,16 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
           />
         </div>
 
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              className="note-toast"
-              role="status"
-              // x keeps it centred: framer-motion owns `transform`, so CSS translateX is lost.
-              initial={{ opacity: 0, y: 8, x: '-50%' }}
-              animate={{ opacity: 1, y: 0, x: '-50%' }}
-              exit={{ opacity: 0, y: 8, x: '-50%' }}
-              transition={{ duration: 0.15 }}
-            >
-              {toast}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        <Presence show={!!toast}>
+          <div className="note-toast" role="status">{toast}</div>
+        </Presence>
 
         <div
           className="resize-handle"
           onMouseDown={handleResizeStart}
           title={t('note.resize')}
         />
-      </motion.div>
+      </div>
     </>
   );
 }

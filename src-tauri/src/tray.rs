@@ -5,6 +5,7 @@ use tauri::{
 };
 
 use crate::settings::SettingsStore;
+use crate::hidden::bring_back;
 use crate::window::{create_notes_list_window, show_all_notes, spawn_new_note};
 
 pub struct TrayMenuState {
@@ -129,6 +130,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
 
     let _tray = TrayIconBuilder::with_id("main-tray")
         .icon(app.default_window_icon().unwrap().clone())
+        .tooltip("Pin Notes")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
@@ -201,9 +203,9 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
             } = event
             {
                 let app = tray.app_handle();
-                // Left click opens the notes list
-                if let Err(e) = create_notes_list_window(app) {
-                    eprintln!("Failed to open notes list: {}", e);
+                // Left click brings back the note hidden last, else opens the notes list
+                if let Err(e) = bring_back(app) {
+                    eprintln!("Failed to bring a note back: {}", e);
                 }
             }
         })

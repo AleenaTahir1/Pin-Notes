@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
-import { saveImageBytes } from './images';
+import { saveImageBytes } from './saveImage';
 
 // Notes list → Open file: turn a .pdf / .docx / .html / .md / .txt file into a new note.
 // Rust (src-tauri/src/import.rs) reads the file; files Pin Notes saved carry the note

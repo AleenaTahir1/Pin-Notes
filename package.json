@@ -28,7 +28,6 @@
     "@tauri-apps/plugin-process": "~2.4",
     "@tauri-apps/plugin-updater": "~2.14",
     "docx": "9.14.0",
-    "framer-motion": "^12.34.0",
     "jszip": "3.10.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -1,9 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
-import { EditorView } from '@codemirror/view';
-import { cachedImageData, imageDataUrl } from './images';
+import { imageDataUrl } from './images';
 
-// Save as (PDF / Word / web page / Markdown / plain text) and copying with pictures. All
+// Save as (PDF / Word / web page / Markdown / plain text). All
 // of them start from the note's Markdown; pictures are `![](images/<file>)`.
 
 export type ExportFormat = 'pdf' | 'docx' | 'html' | 'md' | 'txt';
@@ -241,28 +240,4 @@ export async function saveNoteAs(md: string, format: ExportFormat, color?: strin
   }
   await invoke('export_note', { path, contents, imagesFolder, images });
   return fileName;
-}
-
-/**
- * Copy / cut with pictures: when the selection includes a picture, the clipboard gets
- * the Markdown (for pasting back into Pin Notes) plus HTML with the pictures inside, so
- * Word, Google Docs, email and similar paste the text and the images together.
- */
-export const copyWithImages = EditorView.domEventHandlers({
-  copy: (event, view) => putOnClipboard(event, view, false),
-  cut: (event, view) => putOnClipboard(event, view, true),
-});
-
-function putOnClipboard(event: ClipboardEvent, view: EditorView, cut: boolean): boolean {
-  const ranges = view.state.selection.ranges.filter((r) => !r.empty);
-  if (!ranges.length || !event.clipboardData) return false;
-  const text = ranges.map((r) => view.state.sliceDoc(r.from, r.to)).join('\n');
-  if (!imagePaths(text).length) return false;
-  event.preventDefault();
-  event.clipboardData.setData('text/plain', text);
-  event.clipboardData.setData('text/html', `<meta charset="utf-8">${noteBodyHtml(text, (p) => cachedImageData(p) ?? p)}`);
-  if (cut && !view.state.readOnly) {
-    view.dispatch({ changes: ranges.map((r) => ({ from: r.from, to: r.to })), userEvent: 'delete.cut' });
-  }
-  return true;
 }

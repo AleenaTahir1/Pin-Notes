@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { noteListTitle, openFileAsNote, renameNote } from '../editor/importNote';
@@ -9,13 +8,17 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { Note, NoteTemplate, NOTE_TEMPLATES, applyTemplatePlaceholders } from '../types';
 import { UpdateChecker } from './UpdateChecker';
 import { WhatsNew } from './WhatsNew';
+import { ListLoader } from './Loader';
+import { Presence } from './Presence';
 import { useTheme, toggleTheme } from '../store/theme';
 import { useI18n } from '../store/i18n';
 
 export function NotesList() {
-  const [notes, setNotes] = useState<Note[]>([]);
+  // null until the first load, so "No notes yet" never flashes up while loading.
+  const [loaded, setLoaded] = useState<Note[] | null>(null);
+  const notes = useMemo(() => loaded ?? [], [loaded]);
   const [search, setSearch] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [vaultPath, setVaultPath] = useState<string | null>(null);
   const [showNewMenu, setShowNewMenu] = useState(false);
   const [vaultTemplates, setVaultTemplates] = useState<NoteTemplate[]>([]);
@@ -29,9 +32,11 @@ export function NotesList() {
       .catch(() => {});
   }, []);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+  const toastTimer = useRef(0);
+  const showToast = useCallback((text: string, undo?: () => void) => {
+    setToast({ text, undo });
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 8000 : 3500);
   }, []);
 
   // Set opaque background so no gaps show at window edges (theme-aware)
@@ -49,7 +54,7 @@ export function NotesList() {
   const loadNotes = useCallback(async () => {
     try {
       const allNotes = await invoke<Note[]>('get_all_notes');
-      setNotes(allNotes);
+      setLoaded(allNotes);
     } catch (error) {
       console.error('[Pin Notes] Failed to load notes:', error);
     }
@@ -61,14 +66,24 @@ export function NotesList() {
 
   // Refresh when window gets focus
   useEffect(() => {
-    const handleFocus = () => loadNotes();
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
+    const refresh = () => loadNotes();
+    const onVisible = () => {
+      if (!document.hidden) loadNotes();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [loadNotes]);
 
   // The app tells the list when notes were saved, so it stays current without polling.
+  // Minimized, it waits until it is looked at again.
   useEffect(() => {
-    const unlisten = listen('notes-changed', () => loadNotes());
+    const unlisten = listen('notes-changed', () => {
+      if (!document.hidden) loadNotes();
+    });
     return () => {
       unlisten.then((un) => un()).catch(() => {});
     };
@@ -126,8 +141,15 @@ export function NotesList() {
   useEffect(() => {
     if (!showNewMenu) return;
     const close = () => setShowNewMenu(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
     document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', close);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [showNewMenu]);
 
   const handleOpenNote = async (id: string) => {
@@ -142,6 +164,11 @@ export function NotesList() {
     try {
       await invoke('delete_note', { id });
       loadNotes();
+      showToast(t('notesList.deleted'), () => {
+        invoke('restore_note', { id })
+          .then(loadNotes)
+          .catch((err) => console.error('[Pin Notes] Undo failed:', err));
+      });
     } catch (error) {
       console.error('[Pin Notes] Failed to delete note:', error);
     }
@@ -150,11 +177,17 @@ export function NotesList() {
   // Rename: the pencil turns the title into a text box; Enter saves, Esc cancels.
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  // Closing the box also takes the focus away; only the first of the two counts, or Esc
+  // would still save.
+  const renameOpen = useRef(false);
   const startRename = (id: string, content: string) => {
+    renameOpen.current = true;
     setRenamingId(id);
     setRenameText(noteListTitle(content));
   };
   const finishRename = async (save: boolean) => {
+    if (!renameOpen.current) return;
+    renameOpen.current = false;
     const id = renamingId;
     setRenamingId(null);
     if (!save || !id) return;
@@ -279,7 +312,7 @@ export function NotesList() {
       <div className="notes-list-header" onMouseDown={handleDrag}>
         <span className="notes-list-title">{t('notesList.title')}</span>
         <div className="notes-list-actions">
-          <motion.button
+          <button
             className={`notes-list-theme-btn obsidian-btn ${vaultPath ? 'connected' : ''}`}
             onClick={vaultPath ? handleDisconnectObsidian : handleConnectObsidian}
             title={vaultPath ? t('notesList.disconnectObsidian') : t('notesList.connectObsidian')}
@@ -298,8 +331,8 @@ export function NotesList() {
                 <line x1="8" y1="12" x2="16" y2="12" />
               </svg>
             )}
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             className="notes-list-theme-btn"
             onClick={toggleTheme}
             title={theme === 'dark' ? t('notesList.switchToLight') : t('notesList.switchToDark')}
@@ -321,8 +354,8 @@ export function NotesList() {
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
             )}
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             className="notes-list-theme-btn open-file-btn"
             onClick={handleOpenFile}
             title={t('notesList.openFile')}
@@ -331,9 +364,9 @@ export function NotesList() {
               <path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1" />
               <path d="M3 7v11a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.94-1.5l1.5-6A1.5 1.5 0 0 0 19.5 11H7.4a2 2 0 0 0-1.94 1.5L3 20" />
             </svg>
-          </motion.button>
+          </button>
           <div className="new-note-wrap">
-            <motion.button
+            <button
               className="notes-list-add-btn"
               onClick={(e) => {
                 e.stopPropagation();
@@ -342,19 +375,14 @@ export function NotesList() {
               title={t('notesList.newNoteTitle')}
             >
               +
-            </motion.button>
-            <AnimatePresence>
-              {showNewMenu && (
-                <motion.div
+            </button>
+            <Presence show={showNewMenu}>
+                <div
                   className="new-note-menu"
                   onClick={(e) => e.stopPropagation()}
-                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                  transition={{ duration: 0.12 }}
                 >
                   <button className="new-note-item" onClick={() => handleCreate()}>
-                    <span className="new-note-item-icon">＋</span> {t('notesList.blankNote')}
+                    <span className="new-note-item-icon">+</span> {t('notesList.blankNote')}
                   </button>
                   <div className="new-note-divider">{t('notesList.templates')}</div>
                   {NOTE_TEMPLATES.map((tpl) => (
@@ -392,11 +420,10 @@ export function NotesList() {
                       {t('notesList.connectVaultCta')}
                     </button>
                   )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                </div>
+            </Presence>
           </div>
-          <motion.button
+          <button
             className="notes-list-minimize-btn"
             onClick={handleMinimize}
             title={t('notesList.minimize')}
@@ -404,8 +431,8 @@ export function NotesList() {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-          </motion.button>
-          <motion.button
+          </button>
+          <button
             className="notes-list-close-btn"
             onClick={handleClose}
             title={t('notesList.close')}
@@ -414,7 +441,7 @@ export function NotesList() {
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-          </motion.button>
+          </button>
         </div>
       </div>
 
@@ -429,6 +456,10 @@ export function NotesList() {
           placeholder={t('notesList.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setSearch('');
+          }}
+          aria-label={t('notesList.searchPlaceholder')}
           spellCheck={false}
         />
         {search && (
@@ -446,31 +477,38 @@ export function NotesList() {
       </div>
 
       <div className="notes-list-content">
-        {filteredNotes.length === 0 ? (
-          <motion.div
-            className="notes-list-empty"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
-          >
+        {!loaded ? (
+          <ListLoader />
+        ) : filteredNotes.length === 0 ? (
+          <div className="notes-list-empty">
             {notes.length === 0 ? (
               <>
-                <div className="notes-list-empty-icon">📝</div>
-                <span>{t('notesList.noNotes')}</span>
-                <span className="notes-list-empty-hint">{t('notesList.noNotesHint')}</span>
+                <svg className="notes-list-empty-icon" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7z" />
+                  <path d="M13 20v-5a2 2 0 0 1 2-2h5" />
+                  <path d="M8 9h8M8 12.5h3" />
+                </svg>
+                <span className="notes-list-empty-title">{t('notesList.noNotes')}</span>
+                <button type="button" className="notes-list-empty-btn" onClick={() => handleCreate()}>
+                  {t('notesList.newNote')}
+                </button>
               </>
             ) : (
               <>
-                <div className="notes-list-empty-icon">🔍</div>
-                <span>{t('notesList.noMatches')}</span>
-                <span className="notes-list-empty-hint">{t('notesList.noMatchesHint')}</span>
+                <svg className="notes-list-empty-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="M20 20l-4.2-4.2" />
+                </svg>
+                <span className="notes-list-empty-title">{t('notesList.noMatchesFor', { query: search.trim() })}</span>
+                <button type="button" className="notes-list-empty-btn" onClick={() => setSearch('')}>
+                  {t('notesList.clearSearch')}
+                </button>
               </>
             )}
-          </motion.div>
+          </div>
         ) : (
-          <AnimatePresence mode="popLayout">
-            {filteredNotes.map((note, index) => (
-              <motion.div
+            filteredNotes.map((note) => (
+              <div
                 key={note.id}
                 className={`notes-list-item ${note.is_pinned ? 'pinned' : ''}`}
                 style={{
@@ -478,13 +516,15 @@ export function NotesList() {
                   '--item-color': note.color,
                 } as React.CSSProperties}
                 onClick={() => handleOpenNote(note.id)}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, x: -100 }}
-                transition={{ duration: 0.25, delay: index * 0.05 }}
-                layout
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    handleOpenNote(note.id);
+                  }
+                }}
               >
-                <motion.button
+                <button
                   className={`notes-list-item-pin ${note.is_pinned ? 'pinned' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -496,7 +536,7 @@ export function NotesList() {
                     <path d="M12 17v5" />
                     <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1h.5a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5H8a1 1 0 0 1 1 1z" />
                   </svg>
-                </motion.button>
+                </button>
                 <div className="notes-list-item-body">
                   {renamingId === note.id ? (
                     <input
@@ -537,7 +577,7 @@ export function NotesList() {
                     {formatDate(note.updated_at)}
                   </div>
                 </div>
-                <motion.button
+                <button
                   className="notes-list-item-delete notes-list-item-rename"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -549,8 +589,8 @@ export function NotesList() {
                     <path d="M12 20h9" />
                     <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
                   </svg>
-                </motion.button>
-                <motion.button
+                </button>
+                <button
                   className="notes-list-item-delete"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -562,25 +602,28 @@ export function NotesList() {
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
-                </motion.button>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+                </button>
+              </div>
+            ))
         )}
       </div>
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            className="notes-list-toast"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.2 }}
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Presence show={!!toast} ms={180}>
+        <div className="notes-list-toast" role="status">
+          <span>{toast?.text}</span>
+          {toast?.undo && (
+            <button
+              type="button"
+              className="notes-list-toast-undo"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+            >
+              {t('notesList.undo')}
+            </button>
+          )}
+        </div>
+      </Presence>
       <WhatsNew />
       <UpdateChecker />
     </div>
