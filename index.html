@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Pin Notes: free sticky notes that stay on top (Windows and macOS)</title>
-<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights, pictures, reminders and Save as PDF or Word. Local, no account, 6 to 8 MB." />
+<meta name="description" content="Pin Notes is a free, open source sticky notes app for Windows and macOS. Notes stay on top of your other windows, with checklists, highlights, pictures, reminders, backup to any folder and Save as PDF or Word. Local, no account, 6 to 8 MB." />
 <link rel="canonical" href="https://aleenatahir1.github.io/Pin-Notes/" />
 <link rel="icon" type="image/png" href="assets/img/favicon.png" />
 <link rel="apple-touch-icon" href="assets/img/logo-180.png" />
@@ -31,7 +31,7 @@
   "operatingSystem": "Windows 10, Windows 11, macOS 10.15 or later",
   "applicationCategory": "ProductivityApplication",
   "description": "Free, open source floating sticky notes that stay on top of other windows, with checklists, highlights, pictures, reminders, find and Save as PDF or Word.",
-  "softwareVersion": "1.3.0",
+  "softwareVersion": "1.4.0",
   "license": "https://opensource.org/licenses/MIT",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "downloadUrl": "https://github.com/AleenaTahir1/Pin-Notes/releases/latest",
@@ -141,10 +141,6 @@ h1 { grid-column: 1 / -1; font-size: var(--h1); line-height: 0.9; letter-spacing
 .facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; list-style: none; }
 .facts li { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.5); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .facts svg { width: 12px; height: 12px; flex: none; }
-.closing .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 28px; }
-.closing .count-card, .closing .facts li { background: #38322A; }
-.closing .facts { margin: 0; }
-.closing .live { background: #5BD88A; }
 .note { filter: drop-shadow(0 30px 40px rgba(20, 14, 6, 0.24)) drop-shadow(0 4px 8px rgba(20, 14, 6, 0.12)); border-radius: 10px; }
 /* the whole scene always shows: it is sized to the room that is left, never cropped */
 .stage { position: relative; place-self: center; width: min(100%, max(300px, calc(var(--room) * 1.72))); aspect-ratio: 1000 / 580; }
@@ -195,6 +191,10 @@ a.shot img { width: 100%; height: auto; transition: transform 0.6s var(--out); }
 a.shot:hover img { transform: translateY(-8px) rotate(0deg) scale(1.02); }
 .pics a.shot { flex: 0 1 auto; min-width: 0; }
 .pics a.shot img { width: auto; max-width: 100%; max-height: 370px; }
+.combos { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; margin-top: 34px; }
+.combos > div { display: flex; flex-direction: column; gap: 10px; font-weight: 700; }
+.combos .keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.combos kbd { padding: 12px 18px; border-radius: 16px; background: #fff; box-shadow: 0 5px 0 #E3B91F; font: 800 clamp(22px, 2.1vw, 31px)/1.1 var(--display); letter-spacing: -0.02em; }
 .kbd-set { display: inline-block; white-space: nowrap; }
 .keys { white-space: nowrap; }
 kbd { display: inline-block; padding: 1px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.72); font: 700 0.82em/1.6 var(--body); }
@@ -327,7 +327,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
           <a role="menuitem" data-dl="win" data-os="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg><span><b>Windows</b><small>Windows 10 and 11</small></span></a>
           <a role="menuitem" data-dl="mac-arm" data-os="mac" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Apple chip</b><small>M1 and newer</small></span></a>
           <a role="menuitem" data-dl="mac-intel" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span><b>Mac with Intel chip</b><small>Older Macs</small></span></a>
-          <div class="foot"><span data-downloads-short>3,390 downloads</span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
+          <div class="foot"><span>Version <span data-version>1.4.0</span></span><a href="https://github.com/AleenaTahir1/Pin-Notes/releases">All versions</a></div>
         </div>
       </div>
   </div>
@@ -337,14 +337,14 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
 <header class="hero" id="download">
   <h1>Sticky notes that stay on top.</h1>
   <div class="hero-side">
-    <a class="eyebrow" href="#new"><b>New</b> Reminders and pictures</a>
+    <a class="eyebrow" href="#new"><b>New</b> <span>Version <span data-version>1.4.0</span> is out</span></a>
     <p class="lede">Free floating notes for Windows and Mac. They sit above your meetings, your code and your slides.</p>
     <div class="cta">
       <a class="btn primary" data-dl="win" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.3L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Download for Windows</a>
       <a class="btn secondary" data-dl="mac-arm" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Download for Mac</a>
     </div>
     <div class="stats">
-      <p class="count-card"><strong data-downloads>3,390</strong><span><b><i class="live" aria-hidden="true"></i>downloads</b>counted live by GitHub</span></p>
+      <p class="count-card"><strong data-downloads>3,413</strong><span><b><i class="live" aria-hidden="true"></i>downloads</b>latest version <span data-version>1.4.0</span></span></p>
       <ul class="facts">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 20h16"/></svg>6 to 8 MB</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-5.5 7-5.5M4 4l16 16"/></svg>No account</li>
@@ -375,10 +375,23 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
 
 <section id="new">
   <div class="head">
-    <h2>It reminds you now, too.</h2>
-    <p>What the last two updates added. Click any picture to see it larger. Already using Pin Notes? Open your notes list and it offers you the update.</p>
+    <h2>Hide them all in one press.</h2>
+    <p>What the latest updates added. Click any picture to see it larger. Already using Pin Notes? Open your notes list and it offers you the update.</p>
   </div>
   <div class="tiles">
+    <article class="tile w5" style="background:var(--yellow)">
+      <h3>Sharing your screen? Hide every note</h3>
+      <p>Press it in any app and all your notes disappear. Press it again and the same ones come back.</p>
+      <div class="combos">
+        <div><span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>H</kbd></span><span>on Windows</span></div>
+        <div><span class="keys"><kbd>Control</kbd> <kbd>Option</kbd> <kbd>H</kbd></span><span>on a Mac</span></div>
+      </div>
+    </article>
+    <article class="tile w7" style="background:var(--lilac)">
+      <h3>Back up to any folder</h3>
+      <p>Click the cloud in your notes list and pick a folder. One in Dropbox, iCloud or OneDrive keeps your notes online too. Save them as Markdown, PDF, Word, text or web pages.</p>
+      <div class="pics"><a class="shot" href="assets/img/list-new.webp" aria-label="See larger: The notes list with the cloud button at the top" data-title="The cloud button"><img class="note" src="assets/img/list-new.webp" alt="The notes list with the cloud button at the top" width="900" height="1410" loading="lazy" style="rotate:-3deg" /></a><a class="shot" href="assets/img/list-backup.webp" aria-label="See larger: The Backup is on card with the folder and the file type" data-title="Pick a folder and a file type"><img class="note" src="assets/img/list-backup.webp" alt="The Backup is on card with the folder and the file type" width="900" height="1410" loading="lazy" style="rotate:3deg" /></a></div>
+    </article>
     <article class="tile w7" style="background:var(--pink)">
       <h3>Reminders that pop up</h3>
       <p>In an hour, tonight or any day. The note jumps in front of everything when it's due, even if you hid it. Snooze it or tick it done.</p>
@@ -422,9 +435,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
     <article class="tile w7 also dark">
       <h3>And the quiet things</h3>
       <ul>
+        <li><b>Stays over full screen on Mac</b>Pinned notes follow you to every desktop and sit over full screen apps. You can turn it off from the menu bar icon.</li>
         <li><b>Bring back a hidden note</b>Click the Pin Notes icon, in the tray on Windows or the menu bar on Mac, and the note you hid last returns.</li>
         <li><b>Lighter on memory</b>On our test Mac, five notes and the list went from 316 MB to about 180 MB. Hidden notes give theirs back too.</li>
-        <li><b>Easier to use</b>Stronger contrast, clearer focus outlines, and Esc closes a menu or cancels a rename.</li>
         <li><b>Fixed</b>Find searches whole words, highlights no longer turn into ==== text, and docked notes stay put while you type.</li>
       </ul>
     </article>
@@ -449,10 +462,12 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
   <div class="more">
     <div><b>Two-way Obsidian sync.</b> Every note is a Markdown file in your vault, and edits flow both ways.</div>
     <div><b>New note from anywhere.</b> Press <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd></span>, or <span class="keys"><kbd>Ctrl</kbd> <kbd>Option</kbd> <kbd>P</kbd></span> on a Mac.</div>
+    <div><b>Hide or show them all.</b> Press <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>H</kbd></span>, or <span class="keys"><kbd>Ctrl</kbd> <kbd>Option</kbd> <kbd>H</kbd></span> on a Mac.</div>
+    <div><b>Open the list from anywhere.</b> Press <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd></span>, or <span class="keys"><kbd>Ctrl</kbd> <kbd>Option</kbd> <kbd>L</kbd></span> on a Mac.</div>
     <div><b>Out of your way.</b> Pin Notes lives in the tray on Windows and the menu bar on Mac, not the taskbar.</div>
     <div><b>Edge Dock.</b> Tuck a note into the screen edge; hover to bring it out.</div>
     <div><b>Remembers where you put it.</b> Notes reopen in the same place and size.</div>
-    <div><b>Your notes stay yours.</b> Saved on your computer with a backup copy. No account, no cloud.</div>
+    <div><b>Your notes stay yours.</b> Saved on your computer with a backup copy. No account, and nothing goes online unless you pick a cloud folder.</div>
     <div><b>Writes like you think.</b> Enter keeps your list going and the page follows your cursor.</div>
     <div><b>Launch at startup.</b> Pin Notes can open with your computer, in English or Chinese.</div>
     <div><b>Updates itself.</b> New versions arrive with a short note about what changed.</div>
@@ -469,7 +484,15 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
       </details>
       <details>
         <summary>Where are my notes stored?</summary>
-        <p>On your own computer, in a small file in your user folder, with a backup copy kept automatically. Nothing is uploaded anywhere. If you connect an Obsidian vault, notes are also saved there as markdown files.</p>
+        <p>On your own computer, in a small file in your user folder, with a backup copy kept automatically. Pin Notes never uploads them. If you turn on backup, they are also saved in the folder you pick, and an app like Dropbox or iCloud can put that folder online.</p>
+      </details>
+      <details>
+        <summary>Can I hide my notes when I share my screen?</summary>
+        <p>Yes. Press <span class="keys"><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>H</kbd></span> on Windows, or <span class="keys"><kbd>Control</kbd> <kbd>Option</kbd> <kbd>H</kbd></span> on a Mac, and every note disappears. Press it again and the same notes come back. It works from any app.</p>
+      </details>
+      <details>
+        <summary>Can I back up my notes, or move them to a new computer?</summary>
+        <p>Yes. Click the cloud in the notes list and pick a folder. Choose Markdown if you want edits in other apps to come back, or to get your notes back on a new computer by picking the same folder there. PDF, Word, text and web pages are copies to keep or share.</p>
       </details>
       <details>
         <summary>Windows says "Windows protected your PC". Is that safe?</summary>
@@ -515,14 +538,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
     <a class="btn secondary" data-dl="mac-arm" href="https://github.com/AleenaTahir1/Pin-Notes/releases/latest"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4.1zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Download for Mac</a>
     <a class="btn secondary" href="https://github.com/AleenaTahir1/Pin-Notes">Star on GitHub</a>
   </div>
-  <div class="stats">
-    <p class="count-card"><strong data-downloads>3,390</strong><span><b><i class="live" aria-hidden="true"></i>downloads</b>counted live by GitHub</span></p>
-    <ul class="facts">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 20h16"/></svg>6 to 8 MB</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-5.5 7-5.5M4 4l16 16"/></svg>No account</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>Open source</li>
-    </ul>
-  </div>
   <footer>
     <span>Made by <a class="link" href="https://aleenatahir.me">Aleena Tahir</a>. MIT licensed.</span>
     <span><a class="link" href="https://github.com/AleenaTahir1/Pin-Notes/releases">All releases</a> &nbsp; <a class="link" href="https://github.com/AleenaTahir1/Pin-Notes/issues">Report an issue</a></span>
@@ -546,34 +561,55 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
 // reached, the buttons keep linking to the latest release page.
 (function () {
   var isMac = /Mac/.test(navigator.platform || navigator.userAgent);
-  // Live download count: every file of every release, the same total as GitHub's downloads badge.
-  // Asked fresh on every visit and every 5 minutes while the page is open (GitHub allows 60 asks an hour).
-  // If GitHub says no, the last number this browser saw is shown, or the badge's rounded one.
+  // Live version, downloads and stars, straight from GitHub. Asked on every visit, when the
+  // visitor comes back to the tab, and every 5 minutes while the page is open (GitHub allows
+  // 60 asks an hour). Downloads count every file of every release, like GitHub's own badge.
+  // If GitHub says no, other public sources and the last numbers this browser saw are used.
   var fmt = function (n) { return n.toLocaleString("en-US"); };
-  var api = "https://api.github.com/repos/AleenaTahir1/Pin-Notes";
+  var repo = "AleenaTahir1/Pin-Notes", api = "https://api.github.com/repos/" + repo;
   var get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
   var put = function (sel, text) { document.querySelectorAll(sel).forEach(function (el) { el.textContent = text; }); };
-  var showDownloads = function (text) { put("[data-downloads]", text); put("[data-downloads-short]", text + " downloads"); };
-  var last = null;
-  try { last = JSON.parse(localStorage.getItem("pn-live") || "null"); } catch (e) {}
-  if (last) { showDownloads(fmt(last.downloads)); if (last.stars) put("[data-stars]", fmt(last.stars)); }
+  var live = {};
+  try { live = JSON.parse(localStorage.getItem("pn-live") || "null") || {}; } catch (e) {}
+  var show = function () {
+    if (live.downloads) put("[data-downloads]", fmt(live.downloads));
+    if (live.stars) put("[data-stars]", fmt(live.stars));
+    if (live.version) put("[data-version]", live.version);
+  };
+  var badge = function (kind) { return get("https://img.shields.io/github/" + kind + "/" + repo + (kind === "downloads" ? "/total" : "") + ".json").then(function (b) { return b && /^[\d.,]+k?$/.test(b.value) ? b.value : ""; }); };
+  var asked = 0;
   var refresh = function () {
+    asked = Date.now();
     return Promise.all([get(api + "/releases?per_page=100"), get(api)]).then(function (res) {
-      var rels = res[0], repo = res[1], stars = (repo && repo.stargazers_count) || (last && last.stars) || 0;
-      if (stars) put("[data-stars]", fmt(stars));
-      if (!rels) {
-        if (!last) get("https://img.shields.io/github/downloads/AleenaTahir1/Pin-Notes/total.json").then(function (b) { if (b && /^[\d.,]+k?$/.test(b.value)) showDownloads(b.value); });
-        return null;
+      var rels = res[0], info = res[1], rel = null;
+      if (info && info.stargazers_count) live.stars = info.stargazers_count;
+      else badge("stars").then(function (v) { if (v) put("[data-stars]", v); });
+      if (rels) {
+        live.downloads = rels.reduce(function (sum, x) { return sum + x.assets.reduce(function (n, a) { return n + a.download_count; }, 0); }, 0);
+        // The newest finished release; one that is still being built has no installer yet.
+        rel = rels.find(function (x) { return !x.draft && !x.prerelease && x.assets.some(function (a) { return /-setup\.exe$/.test(a.name); }); });
+        if (rel) { live.version = rel.tag_name.replace(/^v/, ""); link(rel); }
+      } else {
+        if (!live.downloads) badge("downloads").then(function (v) { if (v) put("[data-downloads]", v); });
+        get("https://raw.githubusercontent.com/" + repo + "/main/package.json").then(function (p) { if (p && p.version) put("[data-version]", p.version); });
       }
-      var total = 0;
-      rels.forEach(function (rel) { rel.assets.forEach(function (a) { total += a.download_count; }); });
-      last = { downloads: total, stars: stars };
-      showDownloads(fmt(total));
-      try { localStorage.setItem("pn-live", JSON.stringify(last)); } catch (e) {}
-      return rels;
+      show();
+      try { localStorage.setItem("pn-live", JSON.stringify(live)); } catch (e) {}
     });
   };
+  // Every download button goes straight to the newest installer.
+  var link = function (rel) {
+    var find = function (re) { var a = rel.assets.find(function (x) { return re.test(x.name); }); return a && a.browser_download_url; };
+    var urls = { win: find(/x64-setup\.exe$/), "mac-arm": find(/aarch64\.dmg$/), "mac-intel": find(/x64\.dmg$/) };
+    document.querySelectorAll("[data-dl]").forEach(function (a) {
+      var u = urls[a.getAttribute("data-dl")];
+      if (u) a.href = u;
+    });
+  };
+  show();
+  refresh();
   setInterval(function () { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - asked > 60 * 1000) refresh(); });
 
   // Download menu in the top bar: your system first, marked "For you".
   var dl = document.querySelector(".dl");
@@ -593,20 +629,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
   }
 
-  refresh().then(function (rels) {
-      var rel = rels && rels.find(function (x) { return !x.draft && !x.prerelease; });
-      if (!rel) return;
-      var find = function (re) { var a = rel.assets.find(function (x) { return re.test(x.name); }); return a && a.browser_download_url; };
-      var urls = { win: find(/x64-setup\.exe$/), "mac-arm": find(/aarch64\.dmg$/), "mac-intel": find(/x64\.dmg$/) };
-      document.querySelectorAll("[data-dl]").forEach(function (a) {
-        var u = urls[a.getAttribute("data-dl")];
-        if (u) a.href = u;
-      });
-      var tag = rel.tag_name && rel.tag_name.replace(/^v/, "");
-      var eyebrow = document.querySelector(".eyebrow");
-      if (tag && eyebrow) eyebrow.innerHTML = "<b>New</b> Version " + tag + " is out";
-    })
-    .catch(function () {});
   // Click a feature picture to see it larger. Without <dialog>, the link opens the picture itself.
   var viewer = document.querySelector(".viewer");
   if (viewer && viewer.showModal) {
