@@ -25,6 +25,20 @@ pub fn tray_text(lang: &str, key: &str) -> &'static str {
                 "显示所有便笺"
             }
         }
+        "hide_all" => {
+            if en {
+                "Hide / Bring Back Notes"
+            } else {
+                "隐藏/恢复便笺"
+            }
+        }
+        "follow_spaces" => {
+            if en {
+                "Stay Over Full Screen Apps"
+            } else {
+                "在全屏应用上显示"
+            }
+        }
         "edge_dock" => {
             if en {
                 "Edge Dock"

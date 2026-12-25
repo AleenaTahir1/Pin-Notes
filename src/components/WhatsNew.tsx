@@ -9,7 +9,7 @@ import { compareVersions } from './UpdateChecker';
 // The last version whose "What's new" the user has seen.
 const SEEN_KEY = 'pinnotes-seen-version';
 // Bullets for this release (store/i18n.ts). Update them with each release.
-const ITEMS: MessageKey[] = ['whatsNew.1', 'whatsNew.2', 'whatsNew.3', 'whatsNew.4', 'whatsNew.5', 'whatsNew.6'];
+const ITEMS: MessageKey[] = ['whatsNew.1', 'whatsNew.2', 'whatsNew.3', 'whatsNew.4'];
 
 function markSeen(version: string) {
   try {

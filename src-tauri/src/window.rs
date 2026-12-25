@@ -1,4 +1,5 @@
 use crate::hidden::HiddenNotes;
+use crate::hide_all::HiddenByShortcut;
 use crate::settings::SettingsStore;
 use crate::storage::{Note, NotesStorage};
 use tauri::image::Image;
@@ -63,7 +64,7 @@ fn ensure_on_screen(window: &WebviewWindow) {
 }
 
 /// Run on the main thread and wait. Only used from command and background threads.
-fn on_main<T: Send + 'static>(app: &AppHandle, f: impl FnOnce(&AppHandle) -> T + Send + 'static) -> Result<T, String> {
+pub fn on_main<T: Send + 'static>(app: &AppHandle, f: impl FnOnce(&AppHandle) -> T + Send + 'static) -> Result<T, String> {
     #[cfg(target_os = "macos")]
     if objc2::MainThreadMarker::new().is_none() {
         let (tx, rx) = std::sync::mpsc::channel();
@@ -169,6 +170,7 @@ fn build_note_window(app: &AppHandle, note: &Note, focus: bool) -> Result<(), St
         .build()
         .map_err(|e| e.to_string())?;
 
+    crate::spaces::apply(app, &window, note.always_on_top);
     ensure_on_screen(&window);
     track_position(&window, app, note.id.clone());
 
@@ -179,15 +181,23 @@ fn build_note_window(app: &AppHandle, note: &Note, focus: bool) -> Result<(), St
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(1500));
         // Not if the user already hid it again.
-        if !fallback.is_visible().unwrap_or(true) && !handle.state::<HiddenNotes>().contains(&id) {
-            let _ = fallback.show();
-            if focus {
-                let _ = fallback.set_focus();
-            }
+        if !fallback.is_visible().unwrap_or(true) {
+            reveal(&handle, &id, focus);
         }
     });
 
     Ok(())
+}
+
+/// Show a note's window once it is ready, unless the user hid it again meanwhile.
+pub fn reveal(app: &AppHandle, id: &str, focus: bool) {
+    let label = note_label(id);
+    if app.state::<HiddenNotes>().contains(id) || app.state::<HiddenByShortcut>().contains(&label) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window(&label) {
+        crate::spaces::show(app, &window, focus);
+    }
 }
 
 /// Force a window to the front of the always-on-top band (Windows sometimes leaves a
@@ -205,12 +215,10 @@ fn bring_to_front(window: &WebviewWindow) {
 pub fn show_note(app: &AppHandle, id: &str, focus: bool) -> Result<(), String> {
     let storage = app.state::<NotesStorage>();
     app.state::<HiddenNotes>().remove(id);
+    app.state::<HiddenByShortcut>().remove(&note_label(id));
     if let Some(window) = app.get_webview_window(&note_label(id)) {
         let _ = window.unminimize();
-        let _ = window.show();
-        if focus {
-            let _ = window.set_focus();
-        }
+        crate::spaces::show(app, &window, focus);
     } else if let Some(note) = storage.get_note(id)? {
         create_note_window(app, &note, focus)?;
     }
@@ -233,6 +241,7 @@ pub fn create_notes_list_window(app: &AppHandle) -> Result<(), String> {
 
 fn build_notes_list_window(app: &AppHandle) -> Result<(), String> {
     let window_label = "notes-list";
+    app.state::<HiddenByShortcut>().remove(window_label);
 
     // If already open, bring it back to the front. On Windows 10 the list could open or
     // stay behind the always-on-top note windows; bring_to_front re-asserts topmost so

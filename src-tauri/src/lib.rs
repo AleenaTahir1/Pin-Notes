@@ -1,7 +1,9 @@
 mod clipboard;
 mod commands;
+mod copies;
 mod edge_dock;
 mod hidden;
+mod hide_all;
 mod hotkey;
 mod import;
 mod pdf;
@@ -9,6 +11,7 @@ mod reminders;
 mod i18n;
 mod settings;
 mod storage;
+mod spaces;
 mod sync;
 mod tray;
 mod window;
@@ -44,8 +47,10 @@ pub fn run() {
         .register_uri_scheme_protocol(pdf::SCHEME, pdf::serve)
         .manage(NotesStorage::new())
         .manage(SettingsStore::new())
+        .manage(copies::Copies::new())
         .manage(edge_dock::DockedHidden::default())
         .manage(hidden::HiddenNotes::default())
+        .manage(hide_all::HiddenByShortcut::default())
         .manage(clipboard::LastCopy::default())
         .invoke_handler(tauri::generate_handler![
             get_settings,
@@ -62,9 +67,13 @@ pub fn run() {
             toggle_pin_note,
             set_note_on_top,
             show_all_notes,
+            reveal_note,
             set_obsidian_vault,
             disconnect_obsidian,
-            get_sync_status,
+            backup_status,
+            check_backup_folder,
+            copies::next_copy,
+            backup_folder_ok,
             sync_obsidian_now,
             get_vault_templates,
             save_image,
@@ -147,8 +156,8 @@ pub fn run() {
                     match storage.flush() {
                         Ok(true) => {
                             let ids = storage.take_changed_ids();
-                            if let Some(vault) = handle.state::<SettingsStore>().vault_path() {
-                                let vault = std::path::Path::new(&vault);
+                            if let Some(vault) = handle.state::<SettingsStore>().sync_folder() {
+                                let vault = vault.as_path();
                                 for id in &ids {
                                     if let Ok(Some(note)) = storage.get_note(id) {
                                         let _ = sync::write_note_file(vault, &note);
@@ -185,9 +194,10 @@ pub fn run() {
                 std::thread::spawn(move || loop {
                     std::thread::sleep(std::time::Duration::from_secs(3));
                     let settings = handle.state::<SettingsStore>();
-                    if let Some(vault) = settings.vault_path() {
+                    copies::tick(&handle);
+                    if let Some(vault) = settings.sync_folder() {
                         let storage = handle.state::<NotesStorage>();
-                        if sync::sync_once(&storage, std::path::Path::new(&vault)) {
+                        if sync::sync_once(&storage, &vault) {
                             // Open notes pick up the new text (NoteWindow.tsx).
                             let _ = handle.emit("notes-pulled", ());
                         }

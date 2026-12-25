@@ -4,10 +4,10 @@ import { listen } from '@tauri-apps/api/event';
 import { noteListTitle, openFileAsNote, renameNote } from '../editor/importNote';
 import { formatReminder, shortReminder } from '../editor/reminders';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { open } from '@tauri-apps/plugin-dialog';
 import { Note, NoteTemplate, NOTE_TEMPLATES, applyTemplatePlaceholders } from '../types';
 import { UpdateChecker } from './UpdateChecker';
 import { WhatsNew } from './WhatsNew';
+import { Backup } from './Backup';
 import { ListLoader } from './Loader';
 import { Presence } from './Presence';
 import { useTheme, toggleTheme } from '../store/theme';
@@ -25,12 +25,7 @@ export function NotesList() {
   const theme = useTheme();
   const { t, lang } = useI18n();
 
-  // Load whether an Obsidian vault is connected
-  useEffect(() => {
-    invoke<string | null>('get_sync_status')
-      .then(setVaultPath)
-      .catch(() => {});
-  }, []);
+  const [showBackup, setShowBackup] = useState(false);
 
   const toastTimer = useRef(0);
   const showToast = useCallback((text: string, undo?: () => void) => {
@@ -222,32 +217,7 @@ export function NotesList() {
     }
   };
 
-  const handleConnectObsidian = async () => {
-    try {
-      const dir = await open({
-        directory: true,
-        title: t('notesList.chooseVault'),
-      });
-      if (typeof dir !== 'string') return; // cancelled
-      const count = await invoke<number>('set_obsidian_vault', { dir });
-      setVaultPath(dir);
-      loadNotes();
-      showToast(count === 1 ? t('notesList.syncOne') : t('notesList.syncOther', { count }));
-    } catch (error) {
-      console.error('[Pin Notes] Failed to connect Obsidian vault:', error);
-      showToast(t('notesList.connectFailed'));
-    }
-  };
-
-  const handleDisconnectObsidian = async () => {
-    try {
-      await invoke('disconnect_obsidian');
-      setVaultPath(null);
-      showToast(t('notesList.disconnected'));
-    } catch (error) {
-      console.error('[Pin Notes] Failed to disconnect:', error);
-    }
-  };
+  const closeBackup = useCallback(() => setShowBackup(false), []);
 
   const handleMinimize = async () => {
     try {
@@ -313,26 +283,6 @@ export function NotesList() {
         <span className="notes-list-title">{t('notesList.title')}</span>
         <div className="notes-list-actions">
           <button
-            className={`notes-list-theme-btn obsidian-btn ${vaultPath ? 'connected' : ''}`}
-            onClick={vaultPath ? handleDisconnectObsidian : handleConnectObsidian}
-            title={vaultPath ? t('notesList.disconnectObsidian') : t('notesList.connectObsidian')}
-          >
-            {vaultPath ? (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 17H7A5 5 0 0 1 7 7h2" />
-                <path d="M15 7h2a5 5 0 0 1 0 10h-2" />
-                <line x1="8" y1="12" x2="16" y2="12" />
-                <line x1="3" y1="3" x2="21" y2="21" />
-              </svg>
-            ) : (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 17H7A5 5 0 0 1 7 7h2" />
-                <path d="M15 7h2a5 5 0 0 1 0 10h-2" />
-                <line x1="8" y1="12" x2="16" y2="12" />
-              </svg>
-            )}
-          </button>
-          <button
             className="notes-list-theme-btn"
             onClick={toggleTheme}
             title={theme === 'dark' ? t('notesList.switchToLight') : t('notesList.switchToDark')}
@@ -365,6 +315,18 @@ export function NotesList() {
               <path d="M3 7v11a2 2 0 0 0 2 2h12.5a2 2 0 0 0 1.94-1.5l1.5-6A1.5 1.5 0 0 0 19.5 11H7.4a2 2 0 0 0-1.94 1.5L3 20" />
             </svg>
           </button>
+          <Backup
+            path={vaultPath}
+            open={showBackup}
+            onOpen={() => setShowBackup(true)}
+            onClose={closeBackup}
+            onChanged={(path, message) => {
+              setVaultPath(path);
+              if (!message) return;
+              loadNotes();
+              showToast(message);
+            }}
+          />
           <div className="new-note-wrap">
             <button
               className="notes-list-add-btn"
@@ -414,7 +376,7 @@ export function NotesList() {
                       className="new-note-hint new-note-hint-btn"
                       onClick={() => {
                         setShowNewMenu(false);
-                        handleConnectObsidian();
+                        setShowBackup(true);
                       }}
                     >
                       {t('notesList.connectVaultCta')}

@@ -37,6 +37,8 @@ export function installMockTauri() {
     localStorage.setItem('pinnotes-seen-version', '1.0.10');
   }
   const deleted = new Map<string, Note>();
+  let backupFormat = /\bpdf\b/.test(location.search) ? 'pdf' : 'md';
+  let backupPath: string | null = /backup|missing/.test(location.search) ? '/Users/you/Dropbox/Pin Notes' : null;
   // ?reminder gives the to-do note a reminder later today (notes list preview).
   if (location.search.includes('reminder')) {
     const n = notes.get('todo');
@@ -122,9 +124,19 @@ export function installMockTauri() {
             }
           : null;
       case 'plugin:dialog|open':
-        return '/Users/you/Documents/Obsidian Vault/Pin Notes';
+        return '/Users/you/Dropbox';
+      // ?backup starts with backup on, ?missing with its folder gone, ?busy picks a folder in use.
       case 'set_obsidian_vault':
+        backupFormat = (a.format as string) ?? backupFormat;
+        backupPath = `${a.dir}${a.subfolder ? '/Pin Notes' : ''}`;
         return notes.size;
+      case 'disconnect_obsidian':
+        backupPath = null;
+        return null;
+      case 'check_backup_folder':
+        return { other_notes: location.search.includes('busy') ? 12 : 0, subfolder: true };
+      case 'backup_folder_ok':
+        return !location.search.includes('missing');
       case 'get_data_dir':
         return '/mock';
       case 'read_image':
@@ -144,8 +156,8 @@ export function installMockTauri() {
         window.__pinImages = { ...(window.__pinImages ?? {}), [path]: `data:image/png;base64,${btoa(bin)}` };
         return path;
       }
-      case 'get_sync_status':
-        return null;
+      case 'backup_status':
+        return { path: backupPath, format: backupFormat, progress: { left: backupFormat === 'md' ? 0 : 3, failed: 0 } };
       case 'get_vault_templates':
         return [];
       default:

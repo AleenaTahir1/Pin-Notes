@@ -95,16 +95,14 @@ export function NoteWindow({ noteId }: NoteWindowProps) {
   // has actually rendered, so it opens smoothly instead of flashing an empty window.
   useEffect(() => {
     if (isLoading) return;
-    const win = getCurrentWindow();
     // Only notes the user just created/opened take focus; restored notes don't grab
     // the keyboard from whatever the user is typing in.
     const takeFocus = new URLSearchParams(window.location.search).get('focus') === '1';
     const raf = requestAnimationFrame(() => {
-      win.show().catch(() => {});
-      if (takeFocus) win.setFocus().catch(() => {});
+      invoke('reveal_note', { id: noteId, focus: takeFocus }).catch(() => {});
     });
     return () => cancelAnimationFrame(raf);
-  }, [isLoading]);
+  }, [isLoading, noteId]);
 
   // Persist the window size after the user finishes resizing (debounced). Covers both
   // the corner handle and any OS edge-resize. Tiny sizes (minimize transients) are ignored.

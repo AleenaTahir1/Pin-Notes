@@ -47,7 +47,10 @@ PinNotes is a Windows sticky notes app built with **Tauri 2.0** (Rust backend + 
 - `window.rs` — Creates frameless, transparent windows for notes (skip taskbar, per-note always-on-top, position tracked on move, pulled back on-screen) and the notes list; new notes spawn near the cursor. On macOS all windows share one web engine process (`share_engine`)
 - `pdf.rs` — Save as PDF: renders the note page in a hidden window (`pinprint://` scheme) and prints it with the system web engine (WebView2 `PrintToPdf` / WebKit print operation)
 - `sync.rs` — two-way Obsidian vault sync (`.md` files with front-matter)
-- `hotkey.rs` — Global shortcut registration (Ctrl+Alt+P = new note, Ctrl+Alt+L = notes list)
+- `hotkey.rs` — Global shortcut registration (Ctrl+Alt+P = new note, Ctrl+Alt+L = notes list, Ctrl+Alt+H = hide / bring back all)
+- `hide_all.rs` — the hide-all shortcut; remembers which windows it hid
+- `spaces.rs` — macOS: notes kept on top become non-activating panels so they stay over full screen apps (see the KVO note there before touching it)
+- `copies.rs` — backup as PDF / Word / text / web page: a hidden window (`?view=copies`, `src/backup/copies.ts`) saves one note after another; one-way, unlike `sync.rs`
 - `tray.rs` — System tray with menu (New Note, Notes List, Show All, Quit)
 
 ### Data Flow

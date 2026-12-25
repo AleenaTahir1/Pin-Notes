@@ -14,6 +14,13 @@ pub struct Settings {
     /// alone auto-hides it to a thin reveal strip (QQ-style edge docking).
     #[serde(default)]
     pub edge_dock_enabled: bool,
+    /// macOS: notes kept on top follow to other desktops and stay over full screen apps.
+    #[serde(default = "default_true")]
+    pub follow_spaces: bool,
+    /// What backup copies are saved as: "md" (two-way sync) or "txt", "pdf", "docx",
+    /// "html" (copies only, see copies.rs).
+    #[serde(default = "default_format")]
+    pub backup_format: String,
     /// Launch Pin Notes automatically when the user signs in to Windows.
     #[serde(default)]
     pub auto_start: bool,
@@ -27,11 +34,26 @@ fn default_language() -> String {
     "en".to_string()
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_format() -> String {
+    "md".to_string()
+}
+
 // Not derived: a derived default has an empty language, which gave brand-new installs a
 // Chinese tray menu.
 impl Default for Settings {
     fn default() -> Self {
-        Self { vault_path: None, edge_dock_enabled: false, auto_start: false, language: default_language() }
+        Self {
+            vault_path: None,
+            edge_dock_enabled: false,
+            follow_spaces: true,
+            backup_format: default_format(),
+            auto_start: false,
+            language: default_language(),
+        }
     }
 }
 
@@ -84,6 +106,39 @@ impl SettingsStore {
             data.edge_dock_enabled = enabled;
         }
         self.save()
+    }
+
+    pub fn follow_spaces(&self) -> bool {
+        self.data.lock().map(|d| d.follow_spaces).unwrap_or(true)
+    }
+
+    pub fn set_follow_spaces(&self, on: bool) -> Result<(), String> {
+        self.data.lock().map_err(|e| e.to_string())?.follow_spaces = on;
+        self.save()
+    }
+
+    pub fn backup_format(&self) -> String {
+        self.data.lock().map(|d| d.backup_format.clone()).unwrap_or_else(|_| default_format())
+    }
+
+    pub fn set_backup_format(&self, format: &str) -> Result<(), String> {
+        if !["md", "txt", "pdf", "docx", "html"].contains(&format) {
+            return Err("Unknown file type".into());
+        }
+        self.data.lock().map_err(|e| e.to_string())?.backup_format = format.to_string();
+        self.save()
+    }
+
+    /// The folder notes are synced with as Markdown, or None when backup is off or the
+    /// folder only gets copies in another file type.
+    pub fn sync_folder(&self) -> Option<PathBuf> {
+        self.vault_path().filter(|_| self.backup_format() == "md").map(PathBuf::from)
+    }
+
+    /// The folder that gets copies in another file type, with that type.
+    pub fn copies_folder(&self) -> Option<(PathBuf, String)> {
+        let format = self.backup_format();
+        self.vault_path().filter(|_| format != "md").map(|p| (PathBuf::from(p), format))
     }
 
     pub fn auto_start(&self) -> bool {

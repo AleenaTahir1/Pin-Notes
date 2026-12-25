@@ -12,6 +12,8 @@ pub struct TrayMenuState {
     pub new_note_item: MenuItem<tauri::Wry>,
     pub notes_list_item: MenuItem<tauri::Wry>,
     pub show_all_item: MenuItem<tauri::Wry>,
+    pub hide_all_item: MenuItem<tauri::Wry>,
+    pub follow_item: CheckMenuItem<tauri::Wry>,
     pub edge_dock_item: CheckMenuItem<tauri::Wry>,
     pub auto_start_item: CheckMenuItem<tauri::Wry>,
     pub lang_zh_item: CheckMenuItem<tauri::Wry>,
@@ -54,6 +56,23 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
         "show_all",
         crate::i18n::tray_text(&lang, "show_all"),
         true,
+        None::<&str>,
+    )
+    .map_err(|e| e.to_string())?;
+    let hide_all = MenuItem::with_id(
+        app,
+        "hide_all",
+        crate::i18n::tray_text(&lang, "hide_all"),
+        true,
+        Some("Ctrl+Alt+H"),
+    )
+    .map_err(|e| e.to_string())?;
+    let follow = CheckMenuItem::with_id(
+        app,
+        "follow_spaces",
+        crate::i18n::tray_text(&lang, "follow_spaces"),
+        true,
+        settings.follow_spaces(),
         None::<&str>,
     )
     .map_err(|e| e.to_string())?;
@@ -105,6 +124,7 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
         &[
             &new_note,
             &notes_list,
+            &hide_all,
             &show_all,
             &separator,
             &edge_dock,
@@ -117,10 +137,16 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
 
+    // Only macOS keeps windows away from full screen apps and other desktops.
+    #[cfg(target_os = "macos")]
+    menu.insert(&follow, 5).map_err(|e| e.to_string())?;
+
     app.manage(TrayMenuState {
         new_note_item: new_note,
         notes_list_item: notes_list,
         show_all_item: show_all,
+        hide_all_item: hide_all,
+        follow_item: follow,
         edge_dock_item: edge_dock,
         auto_start_item: auto_start,
         lang_zh_item: lang_zh,
@@ -147,6 +173,15 @@ pub fn setup_tray(app: &AppHandle) -> Result<(), String> {
             "show_all" => {
                 if let Err(e) = show_all_notes(app) {
                     eprintln!("Failed to show all notes: {}", e);
+                }
+            }
+            "hide_all" => crate::hide_all::toggle(app),
+            "follow_spaces" => {
+                let settings = app.state::<SettingsStore>();
+                let next = !settings.follow_spaces();
+                if settings.set_follow_spaces(next).is_ok() {
+                    let _ = app.state::<TrayMenuState>().follow_item.set_checked(next);
+                    crate::spaces::apply_all(app);
                 }
             }
             "edge_dock" => {
@@ -228,6 +263,14 @@ pub fn update_tray_language(app: &AppHandle, lang: &str) -> Result<(), String> {
     state
         .show_all_item
         .set_text(crate::i18n::tray_text(lang, "show_all"))
+        .map_err(|e| e.to_string())?;
+    state
+        .hide_all_item
+        .set_text(crate::i18n::tray_text(lang, "hide_all"))
+        .map_err(|e| e.to_string())?;
+    state
+        .follow_item
+        .set_text(crate::i18n::tray_text(lang, "follow_spaces"))
         .map_err(|e| e.to_string())?;
     state
         .edge_dock_item

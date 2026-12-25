@@ -134,12 +134,28 @@ fn sanitize_filename(title: &str) -> String {
     }
 }
 
+/// A line without its pictures: `![](images/x.png) Hello` -> ` Hello`.
+fn without_images(line: &str) -> String {
+    let (mut out, mut rest) = (String::new(), line);
+    while let Some(start) = rest.find("![") {
+        let Some(mid) = rest[start..].find("](") else { break };
+        let Some(end) = rest[start + mid..].find(')') else { break };
+        out.push_str(&rest[..start]);
+        rest = &rest[start + mid + end + 1..];
+    }
+    out + rest
+}
+
+/// The file name for a note: its first line of text. A note that is only pictures is
+/// called "Picture note".
 fn note_title(content: &str) -> String {
-    let line = content
-        .lines()
-        .map(str::trim)
-        .find(|l| !l.is_empty())
-        .unwrap_or("Untitled Note");
+    let content = to_obsidian_body(content);
+    let mut lines = content.lines().map(|l| without_images(l).trim().to_string());
+    let line = match lines.find(|l| !l.is_empty()) {
+        Some(l) => l,
+        None if content.contains("](images/") => return "Picture note".to_string(),
+        None => return "Untitled Note".to_string(),
+    };
     let cleaned: String = line
         .replace("==", " ")
         .chars()
@@ -232,6 +248,64 @@ fn scan_vault(vault: &Path) -> Vec<(PathBuf, Parsed)> {
     out
 }
 
+/// Markdown files in `dir` that Pin Notes didn't write (no pin_id).
+pub fn count_foreign_files(dir: &Path) -> usize {
+    scan_vault(dir).iter().filter(|(_, p)| p.pin_id.is_none()).count()
+}
+
+/// The file name (without its ending) for a note's text.
+pub fn file_title(content: &str) -> String {
+    sanitize_filename(&note_title(content))
+}
+
+/// True when `dir` holds Markdown files written by Pin Notes.
+pub fn has_own_files(dir: &Path) -> bool {
+    scan_vault(dir).iter().any(|(_, p)| p.pin_id.is_some())
+}
+
+/// The folder now gets another file type: remove the Markdown files that are plain copies
+/// of notes in the app, with their pictures. Files with other text or the user's own
+/// properties stay, and an Obsidian vault is left alone.
+pub fn remove_plain_copies(dir: &Path, notes: &[Note], app_images: &Path) {
+    if dir.ancestors().any(|d| d.join(".obsidian").is_dir()) {
+        return;
+    }
+    let mut pictures: HashSet<String> = HashSet::new();
+    for (path, parsed) in scan_vault(dir) {
+        let Some(note) = notes.iter().find(|n| Some(&n.id) == parsed.pin_id.as_ref()) else { continue };
+        let same = parsed.extra_fm.is_empty() && parsed.body.trim_end() == to_obsidian_body(&note.content).trim_end();
+        if same && fs::remove_file(path).is_ok() {
+            pictures.extend(crate::storage::image_refs(&note.content));
+        }
+    }
+    for (_, left) in scan_vault(dir) {
+        for used in crate::storage::image_refs(&left.body) {
+            pictures.remove(&used);
+        }
+    }
+    for path in pictures {
+        // Only if the app still has the same picture.
+        let (copy, own) = (dir.join(&path), app_images.join(&path["images/".len()..]));
+        let size = |p: &Path| fs::metadata(p).map(|m| m.len()).ok();
+        if size(&copy).is_some() && size(&copy) == size(&own) {
+            let _ = fs::remove_file(copy);
+        }
+    }
+    let _ = fs::remove_dir(dir.join("images")); // only works when it is empty
+}
+
+/// Make sure notes can really be saved in `dir`, creating it if needed.
+pub fn check_writable(dir: &Path) -> Result<(), String> {
+    if dir == crate::storage::data_dir() {
+        return Err("That is where Pin Notes keeps its own files".into());
+    }
+    let probe = dir.join(".pin-notes-test");
+    fs::create_dir_all(dir)
+        .and_then(|_| fs::write(&probe, b""))
+        .and_then(|_| fs::remove_file(&probe))
+        .map_err(|e| e.to_string())
+}
+
 fn file_mtime_secs(path: &Path) -> i64 {
     fs::metadata(path)
         .and_then(|m| m.modified())
@@ -318,6 +392,15 @@ pub fn sync_once(storage: &NotesStorage, vault: &Path) -> bool {
             Some(pid) => {
                 ids_with_files.insert(pid.clone());
                 if let Some(note) = notes.iter().find(|n| &n.id == pid) {
+                    // Older versions named picture notes "![](images-...).md"; rename those.
+                    let old_name = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with("![]("));
+                    if old_name {
+                        // Look at the folder again: another picture note may have just taken the name.
+                        let target = desired_path(vault, note, &scan_vault(vault));
+                        if !target.exists() && fs::rename(path, target).is_ok() {
+                            continue; // the text is compared again on the next round
+                        }
+                    }
                     let current = to_obsidian_body(&note.content);
                     if parsed.body.trim_end() != current.trim_end() {
                         let fmtime = file_mtime_secs(path);
@@ -438,6 +521,38 @@ mod tests {
         assert_eq!(sanitize_filename("..."), "Untitled Note");
         assert_eq!(sanitize_filename(&"x".repeat(200)).len(), 60);
         assert_eq!(note_title("# **Hello** ==world=="), "Hello  world");
+        assert_eq!(note_title("=={pink}Eggs== today"), "Eggs  today");
+        assert_eq!(note_title("![](images/a1.png)\n# Trip"), "Trip");
+        assert_eq!(note_title("![shot](images/a1.png) Look ![](images/b2.png)"), "Look");
+        assert_eq!(note_title("![](images/a1.png)\n\n![](images/b2.png)\n"), "Picture note");
+        assert_eq!(note_title("Wow![ not a picture"), "Wow![ not a picture");
+        assert_eq!(note_title(" \n"), "Untitled Note");
+    }
+
+    #[test]
+    fn picture_notes_with_the_old_file_name_are_renamed() {
+        let dir = std::env::temp_dir().join(format!("pinnotes-oldname-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let vault = dir.join("vault");
+        fs::create_dir_all(&vault).unwrap();
+        let storage = NotesStorage::at(dir.join("notes.json"));
+        for id in ["aaa-1", "bbb-2"] {
+            let mut n = Note::new(id.into(), "#fff".into(), 0, 0);
+            n.content = "![](images/x.png)".into();
+            storage.create_note(n.clone()).unwrap();
+            fs::write(vault.join(format!("![](images-x.png)-{id}.md")), note_markdown(&n, &["tags: trip".into()])).unwrap();
+        }
+        for _ in 0..3 {
+            sync_once(&storage, &vault);
+        }
+        let mut names: Vec<_> = scan_vault(&vault).into_iter().map(|(p, f)| {
+            assert_eq!(f.extra_fm, vec!["tags: trip".to_string()], "extra properties survive");
+            p.file_name().unwrap().to_string_lossy().into_owned()
+        }).collect();
+        names.sort();
+        assert_eq!(names.len(), 2, "{names:?}");
+        assert!(names.iter().all(|n| n.starts_with("Picture note")), "{names:?}");
+        assert_eq!(storage.get_all_notes().unwrap().len(), 2, "no copies were made");
     }
 
     #[test]
@@ -472,6 +587,44 @@ mod tests {
     }
 
     #[test]
+    fn a_new_computer_gets_the_notes_back_from_the_folder() {
+        let base = std::env::temp_dir().join(format!("pinnotes-restore-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let folder = base.join("Dropbox").join("Pin Notes");
+        for d in ["old", "new"] {
+            fs::create_dir_all(base.join(d)).unwrap();
+        }
+        let old = NotesStorage::at(base.join("old").join("notes.json"));
+        let image = old.save_image(&[1, 2, 3], "png").unwrap();
+        let mut n = Note::new("restore-1".into(), "#fce4ec".into(), 0, 0);
+        n.content = format!("# Groceries\n- [ ] milk\n![]({})", image);
+        old.create_note(n.clone()).unwrap();
+        check_writable(&folder).unwrap();
+        sync_once(&old, &folder);
+        assert_eq!(count_foreign_files(&folder), 0, "our own files are not a surprise");
+
+        let new = NotesStorage::at(base.join("new").join("notes.json"));
+        assert!(sync_once(&new, &folder));
+        let got = new.get_note("restore-1").unwrap().unwrap();
+        assert_eq!((got.content.as_str(), got.color.as_str()), (n.content.as_str(), "#fce4ec"));
+        assert!(new.images_dir().join(&image["images/".len()..]).exists());
+    }
+
+    #[test]
+    fn other_peoples_files_are_counted_and_a_bad_folder_is_refused() {
+        let dir = std::env::temp_dir().join(format!("pinnotes-foreign-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("recipe.md"), "Soup").unwrap();
+        fs::write(dir.join("photo.txt"), "not markdown").unwrap();
+        assert_eq!(count_foreign_files(&dir), 1);
+        assert_eq!(fs::read_to_string(dir.join("recipe.md")).unwrap(), "Soup", "only looked at");
+        assert!(check_writable(&dir.join("recipe.md")).is_err(), "a file is not a folder");
+        assert!(check_writable(&dir).is_ok());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 2, "nothing left behind");
+    }
+
+    #[test]
     fn note_images_travel_to_the_vault() {
         let dir = std::env::temp_dir().join(format!("pinnotes-sync-img-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -492,5 +645,44 @@ mod tests {
     fn reserved_windows_names_are_avoided() {
         let n = sanitize_filename("CON");
         assert_ne!(n.to_uppercase(), "CON");
+    }
+
+    #[test]
+    fn switching_file_type_removes_only_plain_copies() {
+        let dir = std::env::temp_dir().join(format!("pin-switch-{}", uuid::Uuid::new_v4()));
+        let (vault, app) = (dir.join("vault"), dir.join("images"));
+        fs::create_dir_all(vault.join("images")).unwrap();
+        fs::create_dir_all(&app).unwrap();
+        for name in ["a.png", "b.png"] {
+            fs::write(app.join(name), b"picture").unwrap();
+            fs::write(vault.join("images").join(name), b"picture").unwrap();
+        }
+        let note = |id: &str, text: &str| {
+            let mut n = Note::new(id.into(), "#fff9c4".into(), 0, 0);
+            n.content = text.into();
+            n
+        };
+        let notes = [note("one-1", "One\n![](images/a.png)"), note("two-2", "Two\n![](images/b.png)"), note("three-3", "Three")];
+        for n in &notes {
+            write_note_file(&vault, n).unwrap();
+        }
+        // The user's own property, text that differs, and a file that isn't ours all stay.
+        let two = fs::read_to_string(vault.join("Two.md")).unwrap();
+        fs::write(vault.join("Two.md"), two.replace("pinned:", "tags: home\npinned:")).unwrap();
+        fs::write(vault.join("Mine.md"), "mine").unwrap();
+        let three = fs::read_to_string(vault.join("Three.md")).unwrap();
+        fs::write(vault.join("Three.md"), three + "more").unwrap();
+
+        remove_plain_copies(&vault, &notes, &app);
+        assert!(!vault.join("One.md").exists() && !vault.join("images/a.png").exists());
+        for kept in ["Two.md", "Three.md", "Mine.md", "images/b.png"] {
+            assert!(vault.join(kept).exists(), "{kept} should stay");
+        }
+
+        write_note_file(&vault, &notes[0]).unwrap();
+        fs::create_dir_all(dir.join(".obsidian")).unwrap();
+        remove_plain_copies(&vault, &notes, &app);
+        assert!(vault.join("One.md").exists(), "an Obsidian vault is left alone");
+        fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -32,5 +32,17 @@ pub fn register_global_hotkey(app: &AppHandle) -> Result<(), String> {
         })
         .map_err(|e| e.to_string())?;
 
+    // Ctrl+Alt+H — hide every note, or bring them back
+    let hide_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyH);
+    let app_handle_h = app.clone();
+
+    app.global_shortcut()
+        .on_shortcut(hide_shortcut, move |_app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                crate::hide_all::toggle(&app_handle_h);
+            }
+        })
+        .map_err(|e| e.to_string())?;
+
     Ok(())
 }

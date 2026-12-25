@@ -208,6 +208,11 @@ export async function saveNoteAs(md: string, format: ExportFormat, color?: strin
     filters: [FILTERS[format]],
   });
   if (!path) return null;
+  return writeNoteFile(path, format, md, color);
+}
+
+/** Write the note to `path` in the given format. Returns the file name. */
+export async function writeNoteFile(path: string, format: ExportFormat, md: string, color?: string): Promise<string> {
   const fileName = path.split(/[\\/]/).pop() ?? path;
   const images = imagePaths(md);
   const loadImages = async () => {

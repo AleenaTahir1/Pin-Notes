@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
+use crate::hide_all::HiddenByShortcut;
 use crate::storage::NotesStorage;
 use crate::window::{create_notes_list_window, note_label, show_note};
 
@@ -69,8 +70,12 @@ pub async fn hide_note(app: AppHandle, id: String) -> Result<(), String> {
 }
 
 /// Click on the tray / menu bar icon: bring back the note hidden last. With nothing
-/// hidden, open the notes list.
+/// hidden, open the notes list. After the hide-all shortcut, all of those come back.
 pub fn bring_back(app: &AppHandle) -> Result<(), String> {
+    if app.state::<HiddenByShortcut>().any() {
+        crate::hide_all::bring_back(app);
+        return Ok(());
+    }
     while let Some(id) = app.state::<HiddenNotes>().pop() {
         // It may have been deleted from the list meanwhile.
         if app.state::<NotesStorage>().get_note(&id)?.is_some() {
@@ -80,8 +85,9 @@ pub fn bring_back(app: &AppHandle) -> Result<(), String> {
     create_notes_list_window(app)
 }
 
+#[cfg(target_os = "macos")]
 pub fn any(app: &AppHandle) -> bool {
-    app.state::<HiddenNotes>().stack.lock().is_ok_and(|s| !s.is_empty())
+    app.state::<HiddenByShortcut>().any() || app.state::<HiddenNotes>().stack.lock().is_ok_and(|s| !s.is_empty())
 }
 
 #[cfg(test)]

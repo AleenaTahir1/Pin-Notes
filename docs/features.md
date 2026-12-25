@@ -5,6 +5,7 @@
 ## The full list
 
 - **Always on top, your choice**: Notes float over other windows; the pin button on a note lets it sit behind your work instead
+- **Back up to a folder**: Keep a copy of every note in a folder you choose, such as one in Dropbox, iCloud or OneDrive, as Markdown, PDF, Word, text or web pages. With Markdown, pick the same folder on a new computer and your notes come back
 - **Obsidian sync**: Two-way sync with an Obsidian vault: edit notes in either app
 - **Markdown formatting**: Headings (H1 to H6), **bold**, *italic*, ~~strikethrough~~, `inline code`, blockquotes, bullet lists, and tickable task checkboxes (`- [ ]` or `-[ ]`), shown live as you type (like Obsidian) and saved as plain markdown that round-trips with Obsidian
 - **Pictures in notes**: Paste a screenshot or copied image with Ctrl+V (Cmd+V); copy text and pictures together into Word, Docs or email
@@ -21,7 +22,9 @@
 - **Font & text size**: Switch fonts (Handwriting, Clean, Mono) and step text size up/down, each note remembers both
 - **Freeform sizing**: Drag any corner or edge to resize, all the way down to a thin one-line note; each note reopens at the size you left it
 - **System tray**: Quick actions from the tray icon (new note, notes list, show all, quit). Notes stay out of the taskbar; the minus button hides a note and a click on the tray icon brings it back
-- **Global shortcuts**: Create notes and open the list from anywhere on your desktop
+- **Global shortcuts**: Create notes, open the list and hide every note from anywhere on your desktop
+- **Hide everything at once**: Press `Ctrl+Alt+H` before you share your screen, and again to bring the same notes back
+- **Over full screen apps**: Notes kept on top stay with you in full screen apps and on every desktop. On a Mac you can turn this off from the menu bar icon
 - **Safe auto-save**: Notes save on their own within half a second, written safely with a backup copy so a crash or power cut can't wipe them
 - **Remembers where you put them**: Notes reopen where you left them, and new notes open next to your mouse
 - **Local storage**: JSON file persistence, no cloud, no account required
@@ -33,7 +36,7 @@
 - **Edge Dock**: Push a note into the screen edge to tuck it away, hover to bring it back
 - **Launch at startup**, and the app in **English or Chinese**
 
-On a Mac, use Cmd where this page says Ctrl. The two shortcuts that work from any app are Control Option P and Control Option L.
+On a Mac, use Cmd where this page says Ctrl. The shortcuts that work from any app are Control Option P, Control Option L and Control Option H.
 
 ## Quick Start
 
@@ -49,6 +52,7 @@ On a Mac, use Cmd where this page says Ctrl. The two shortcuts that work from an
 |----------|--------|
 | **Ctrl+Alt+P** | Create a new note |
 | **Ctrl+Alt+L** | Open notes list |
+| **Ctrl+Alt+H** | Hide all notes, or bring them back |
 | **Ctrl+W** | Close the current note |
 | **Ctrl+F** | Find in the current note |
 | **Ctrl+S** | Save as (PDF, Word, web page, Markdown, text) |
@@ -98,16 +102,26 @@ Skip the blank page, start a note from a template.
 2. Pick **Blank**, or one of the **9 built-in templates** (To-do list, Daily note, Meeting notes, Project plan, Habit tracker, Book notes, Pros & cons, Grocery list, Quick bullets).
 3. The note opens pre-filled. `{{date}}` and `{{time}}` are replaced with the current date/time automatically.
 
-**Your own templates (from Obsidian):** once a vault is connected (see below), create a folder named **`Templates`** inside it and drop in any `.md` files. They show up under **"From your vault"** in the **+** menu, so you can reuse the exact note layouts you already keep in Obsidian. (No vault connected yet? The menu shows a link to connect one.)
+**Your own templates (from Obsidian):** once you've picked a backup folder in your vault (see below), create a folder named **`Templates`** inside it and drop in any `.md` files. They show up under **"From your backup folder"** in the **+** menu, so you can reuse the exact note layouts you already keep in Obsidian. (No folder yet? The menu shows a link to choose one.)
+
+## Back up to a folder
+
+Keep a copy of every note in a folder you choose.
+
+1. Open the **notes list** and click the **cloud button** at the top.
+2. Pick a file type and a folder. A folder in Dropbox, iCloud Drive or OneDrive keeps your notes online too.
+3. The cloud turns green. Click it any time to open the folder, change it, switch the file type or stop.
+
+**Markdown** (`.md` files, with pictures in an `images` folder) works both ways: edits you make in another app come back into your notes. **PDF, Word, text and web pages** are copies to read, print or share, so changes in them don't come back. They are saved a few seconds after you stop typing.
+
+**On a new computer,** install Pin Notes and pick the same folder, with Markdown as the file type. Your notes come back with their text, pictures and note colour. Fonts, text size and reminders aren't in the files, and highlights come back yellow.
+
+Deleting a note in Pin Notes deletes its copy too. If the folder already has other `.md` files, Pin Notes asks first and can make its own folder inside.
 
 ## Obsidian Sync
 
-Keep your notes in sync with an Obsidian vault, edit them in Pin Notes **or** Obsidian.
+Pick a folder inside your Obsidian vault as the backup folder and you can edit notes in Pin Notes **or** Obsidian. New `.md` files you add there become notes.
 
-1. Open the **notes list** and click the **link (chain)** icon in the header.
-2. Pick a folder inside your vault (e.g. `YourVault\PinNotes`). The icon turns purple when sync is on.
-3. That's it, edits flow both ways automatically. Each note becomes a `.md` file with front-matter; new `.md` files you add in Obsidian become notes.
+**Custom templates:** add a `Templates` folder inside the backup folder and put `.md` files in it, they appear in Pin Notes' **+** menu under "From your backup folder" (see [Templates](#templates) above).
 
-**Custom templates:** add a `Templates` folder inside your vault and put `.md` files in it, they appear in Pin Notes' **+** menu under "From your vault" (see [Templates](#templates) above).
-
-To stop, click the **unlink** icon (your `.md` files are kept). Notes: conflicts resolve last-write-wins, and deleting is one-way (delete in Pin Notes to remove a note for good). See [OBSIDIAN_INTEGRATION.md](../OBSIDIAN_INTEGRATION.md) for details.
+If the same note was changed in both places, the newest change wins. See [OBSIDIAN_INTEGRATION.md](../OBSIDIAN_INTEGRATION.md) for details.

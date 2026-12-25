@@ -18,6 +18,11 @@ window.onunhandledrejection = (event) => {
 };
 
 async function boot() {
+  // The hidden window that saves backup copies has nothing to show.
+  if (new URLSearchParams(window.location.search).get("view") === "copies") {
+    await (await import("./backup/copies")).saveCopies();
+    return;
+  }
   // Plain-browser dev mode: fake the Tauri backend so the UI can be exercised without the app.
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
     (await import("./dev/mockTauri")).installMockTauri();

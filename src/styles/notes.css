@@ -1467,13 +1467,76 @@ button:focus-visible,
     inset -3px -3px 6px #ffffff;
 }
 
-/* Obsidian button turns purple when a vault is connected (two-way sync active) */
-.obsidian-btn.connected {
-  color: #7c5cff;
+/* ===== Backup button in the notes list's title bar, and its popup ===== */
+.backup-btn { position: relative; }
+.backup-btn.on { color: #2e7d32; }
+.backup-btn.missing { color: #b3261e; }
+.backup-btn.missing::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d93025;
 }
-[data-theme="dark"] .obsidian-btn.connected {
-  color: #a892ff;
+.pn-sheet.backup-sheet { padding: 14px 16px 12px; text-align: left; }
+.backup-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; color: #6b5a00; }
+.backup-head.on { color: #2e7d32; }
+.backup-head.missing { color: #b3261e; }
+.backup-head svg { flex: none; }
+.backup-head h3 { flex: 1; min-width: 0; margin: 0; color: #2d2d2d; font: 600 15px/1.3 'Segoe UI', system-ui, -apple-system, sans-serif; }
+.backup-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -2px -6px -2px 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #777;
+  cursor: pointer;
 }
+.backup-close:hover { background: rgba(0, 0, 0, 0.06); color: #2d2d2d; }
+.backup-rows { border-radius: 10px; background: rgba(0, 0, 0, 0.04); }
+.backup-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 36px; padding: 0 12px; font: 13px/1.3 'Segoe UI', system-ui, -apple-system, sans-serif; color: #6b6b6b; }
+.backup-row + .backup-row { border-top: 1px solid rgba(0, 0, 0, 0.07); }
+.backup-row span { flex: none; }
+.backup-row b { min-width: 0; overflow: hidden; color: #2d2d2d; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.backup-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  margin-right: -6px;
+  padding: 4px 22px 4px 8px;
+  border: none;
+  border-radius: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23777' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 7px center;
+  color: #2d2d2d;
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+  text-align-last: right;
+  cursor: pointer;
+}
+.backup-row select:hover { background-color: rgba(0, 0, 0, 0.06); }
+.backup-row select:focus-visible, .backup-close:focus-visible { outline: 2px solid #43a047; outline-offset: 1px; }
+.backup-row option { color: #2d2d2d; background: #fff; }
+.backup-note { margin: 8px 2px 10px; color: #6b6b6b; font: 12px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif; }
+.backup-note.error { color: #b3261e; }
+.backup-note.busy { color: #2e7d32; }
+.backup-sheet .pn-sheet-links { margin-top: 0; }
+.backup-sheet .pn-btn + .pn-sheet-links { margin-top: 8px; }
+[data-theme="dark"] .backup-btn.on, [data-theme="dark"] .backup-head.on, [data-theme="dark"] .backup-note.busy { color: #81c784; }
+[data-theme="dark"] .backup-btn.missing, [data-theme="dark"] .backup-head.missing, [data-theme="dark"] .backup-note.error { color: #ff9a92; }
+[data-theme="dark"] .backup-head { color: #f3e27a; }
+[data-theme="dark"] .backup-head h3, [data-theme="dark"] .backup-row b, [data-theme="dark"] .backup-row select { color: #f1f1f5; }
+[data-theme="dark"] .backup-rows { background: rgba(255, 255, 255, 0.06); }
+[data-theme="dark"] .backup-row + .backup-row { border-top-color: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .backup-row, [data-theme="dark"] .backup-note { color: #a9a9b3; }
+[data-theme="dark"] .backup-close { color: #a9a9b3; }
+[data-theme="dark"] .backup-close:hover { background: rgba(255, 255, 255, 0.08); color: #f1f1f5; }
 
 /* ===== Utility ===== */
 .visually-hidden {

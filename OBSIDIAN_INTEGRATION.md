@@ -7,14 +7,13 @@ flows back into Pin Notes. Implemented in `src-tauri/src/sync.rs` + `settings.rs
 ## How to use it
 
 1. Open the **Notes list** (left-click the tray icon).
-2. Click the **Obsidian** button (the chain/link icon) in the header.
-3. Pick your vault folder. **Tip:** choose a *subfolder* of your vault, e.g.
-   `YourVault\PinNotes`, so Pin Notes' files stay tidy and separate from the rest.
-4. Done — the button turns **purple** to show sync is active. A toast confirms how many
-   notes synced.
+2. Click the **cloud button** at the top and keep the file type on **Markdown**.
+3. Pick a folder in your vault. **Tip:** choose a *subfolder*, e.g. `YourVault\PinNotes`, so
+   Pin Notes' files stay separate from the rest. If the folder already has other `.md` files,
+   Pin Notes asks first, because each of them would become a sticky note.
+4. The line at the bottom now shows the folder name, which means sync is on.
 
-To stop syncing, click the **unlink** button next to it (your `.md` files are kept).
-To change folders, click the Obsidian button again and pick a new one.
+Click that line again to show the folder, change it or stop (your `.md` files are kept).
 
 ## Markdown formatting
 

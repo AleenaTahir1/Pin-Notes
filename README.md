@@ -47,6 +47,10 @@ You see those warnings because the app isn't signed with a paid certificate yet.
 
 Every note has its own pin. Leave it on and the note floats above everything. Tap it and the note sits behind your work like a normal window.
 
+**Sharing your screen?** Press `Ctrl` `Alt` `H` (`Control` `Option` `H` on a Mac) and every note disappears. Press it again and the same ones come back.
+
+On a Mac, notes with the pin on also follow you to other desktops and stay over full screen apps.
+
 In the way? Push a note into the edge of the screen and it tucks itself in. Move your mouse there and it slides back out. Or hide it, and bring it back from the tray on Windows or the menu bar on Mac.
 
 <br clear="right" />
@@ -121,13 +125,14 @@ Eight soft colours, three fonts and six text sizes. Each note remembers its own.
 
 <img src="docs/readme/pin-key.webp" width="112" align="right" alt="" />
 
-On a Mac, use Cmd instead of Ctrl. The two marked with a star work from any app, and there they are Control and Option on a Mac.
+On a Mac, use Cmd instead of Ctrl. The three marked with a star work from any app, and there they are Control and Option on a Mac.
 
 <br clear="right" />
 
 | You want to | Press |
 |---|---|
 | Start a new note, from anywhere * | `Ctrl` `Alt` `P` |
+| Hide every note, or bring them back, from anywhere * | `Ctrl` `Alt` `H` |
 | Open the notes list, from anywhere * | `Ctrl` `Alt` `L` |
 | Find a word in the note | `Ctrl` `F` |
 | Save it as a file | `Ctrl` `S` |
@@ -139,7 +144,7 @@ On a Mac, use Cmd instead of Ctrl. The two marked with a star work from any app,
 
 <img src="docs/readme/pin-gem.webp" width="112" align="right" alt="" />
 
-Connect a folder in your vault and every note becomes a Markdown file there. Edit it in either app and the other one keeps up. Your own templates from the vault work too.
+Click the cloud button in the notes list, pick a folder in your vault, and every note becomes a Markdown file there. Edit it in either app and the other one keeps up. Your own templates from the vault work too.
 
 Here's [how the sync works](OBSIDIAN_INTEGRATION.md). There's a lot more in the app, and [the full list is here](docs/features.md).
 
@@ -151,6 +156,7 @@ Here's [how the sync works](OBSIDIAN_INTEGRATION.md). There's a lot more in the 
 
 - No account, no ads, no tracking.
 - Notes are saved on your own computer, with a backup copy.
+- Want them somewhere safer? Click the cloud button in the notes list and pick a folder, like one in Dropbox, iCloud or OneDrive. Choose Markdown, PDF, Word, text or web pages, and every note is saved there as you write.
 - The app goes online to ask GitHub if there's a new version. Your notes don't go with it.
 - The code is all here, so you can check.
 

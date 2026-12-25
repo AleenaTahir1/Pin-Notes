@@ -49,11 +49,13 @@ pub async fn delete_note(
     id: String,
 ) -> Result<(), String> {
     app.state::<HiddenNotes>().remove(&id);
+    app.state::<crate::hide_all::HiddenByShortcut>().remove(&note_label(&id));
     if let Some(window) = app.get_webview_window(&note_label(&id)) {
         let _ = window.close();
     }
     storage.delete_note(&id)?;
     mirror_delete(&settings, &id);
+    crate::copies::remove(&app, &id);
     Ok(())
 }
 
@@ -199,9 +201,16 @@ pub async fn set_note_on_top(
 ) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(&note_label(&id)) {
         window.set_always_on_top(on_top).map_err(|e| e.to_string())?;
+        crate::spaces::apply(&app, &window, on_top);
     }
     storage.update_note_with(&id, false, |n| n.always_on_top = on_top)?;
     Ok(())
+}
+
+/// The note has painted: show its window (window.rs builds it hidden).
+#[tauri::command]
+pub async fn reveal_note(app: AppHandle, id: String, focus: bool) {
+    crate::window::reveal(&app, &id, focus);
 }
 
 #[tauri::command]
@@ -209,36 +218,98 @@ pub async fn show_all_notes(app: AppHandle) -> Result<(), String> {
     crate::window::show_all_notes(&app)
 }
 
-// ===== Obsidian two-way sync =====
+// ===== Backup folder (also works as two-way sync with an Obsidian vault) =====
 
-/// Connect (or change) the Obsidian vault folder that notes are synced with. Persists
-/// the path, runs a full bidirectional reconcile immediately, and returns the number
-/// of notes now in storage. After this, the background thread (see lib.rs) keeps the
-/// two in sync. See OBSIDIAN_INTEGRATION.md.
+/// Choose (or change) the folder that notes are backed up to, and the file type. With
+/// `subfolder`, a "Pin Notes" folder inside `dir` is used instead. Fails, and changes
+/// nothing, if the app can't save there. Markdown ("md") is a two-way sync, done right
+/// away here and then every few seconds (lib.rs); see OBSIDIAN_INTEGRATION.md. Other
+/// types are copies made in the background (copies.rs). Returns the number of notes.
 #[tauri::command]
 pub async fn set_obsidian_vault(
     app: AppHandle,
     storage: State<'_, NotesStorage>,
     settings: State<'_, SettingsStore>,
     dir: String,
+    subfolder: Option<bool>,
+    format: Option<String>,
 ) -> Result<usize, String> {
-    settings.set_vault_path(Some(dir.clone()))?;
-    if crate::sync::sync_once(&storage, std::path::Path::new(&dir)) {
+    let mut folder = std::path::PathBuf::from(dir);
+    if subfolder.unwrap_or(false) {
+        folder.push("Pin Notes");
+    }
+    crate::sync::check_writable(&folder)?;
+    let same_folder = settings.vault_path().is_some_and(|p| std::path::Path::new(&p) == folder);
+    let before = settings.sync_folder().filter(|_| same_folder);
+    // Changes made in other apps a moment ago still count.
+    if before.is_some() && crate::sync::sync_once(&storage, &folder) {
         let _ = app.emit("notes-pulled", ());
+    }
+    if let Some(format) = format {
+        settings.set_backup_format(&format)?;
+    }
+    settings.set_vault_path(Some(folder.to_string_lossy().into_owned()))?;
+    if settings.sync_folder().is_some() {
+        if crate::sync::sync_once(&storage, &folder) {
+            let _ = app.emit("notes-pulled", ());
+        }
+        crate::copies::remove_all(&app, &folder);
+    } else {
+        crate::copies::start(&app, before.is_some());
     }
     Ok(storage.get_all_notes()?.len())
 }
 
-/// Stop syncing with the vault (leaves the `.md` files in place).
+/// Stop backing up (leaves the files in place).
 #[tauri::command]
 pub async fn disconnect_obsidian(settings: State<'_, SettingsStore>) -> Result<(), String> {
     settings.set_vault_path(None)
 }
 
-/// The currently connected vault path, if any.
+#[derive(serde::Serialize)]
+pub struct FolderCheck {
+    /// Text files that aren't Pin Notes' own. A Markdown backup would turn each of them
+    /// into a note, so the user is asked first.
+    other_notes: usize,
+    /// The folder is used for other things: make a "Pin Notes" folder inside.
+    subfolder: bool,
+}
+
+/// Look at a folder the user picked before using it.
 #[tauri::command]
-pub async fn get_sync_status(settings: State<'_, SettingsStore>) -> Result<Option<String>, String> {
-    Ok(settings.vault_path())
+pub async fn check_backup_folder(app: AppHandle, dir: String, format: String) -> Result<FolderCheck, String> {
+    let dir = std::path::Path::new(&dir);
+    let other_notes = if format == "md" { crate::sync::count_foreign_files(dir) } else { 0 };
+    let own = dir.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Pin Notes"))
+        || dir.join(".obsidian").is_dir()
+        || crate::sync::has_own_files(dir)
+        || crate::copies::owns(&app, dir);
+    let in_use = std::fs::read_dir(dir)
+        .map(|files| files.flatten().any(|f| !f.file_name().to_string_lossy().starts_with('.')))
+        .unwrap_or(false);
+    Ok(FolderCheck { other_notes, subfolder: other_notes == 0 && in_use && !own })
+}
+
+#[derive(serde::Serialize)]
+pub struct BackupStatus {
+    path: Option<String>,
+    format: String,
+    progress: crate::copies::Progress,
+}
+
+#[tauri::command]
+pub async fn backup_status(app: AppHandle, settings: State<'_, SettingsStore>) -> Result<BackupStatus, String> {
+    Ok(BackupStatus {
+        path: settings.vault_path(),
+        format: settings.backup_format(),
+        progress: crate::copies::progress(&app),
+    })
+}
+
+/// False when the backup folder was moved, deleted or unplugged.
+#[tauri::command]
+pub async fn backup_folder_ok(settings: State<'_, SettingsStore>) -> Result<bool, String> {
+    Ok(settings.vault_path().map_or(true, |p| std::path::Path::new(&p).is_dir()))
 }
 
 /// Run a manual bidirectional reconcile now. Returns true if storage changed.
@@ -247,8 +318,8 @@ pub async fn sync_obsidian_now(
     storage: State<'_, NotesStorage>,
     settings: State<'_, SettingsStore>,
 ) -> Result<bool, String> {
-    if let Some(vault) = settings.vault_path() {
-        Ok(crate::sync::sync_once(&storage, std::path::Path::new(&vault)))
+    if let Some(vault) = settings.sync_folder() {
+        Ok(crate::sync::sync_once(&storage, &vault))
     } else {
         Ok(false)
     }
