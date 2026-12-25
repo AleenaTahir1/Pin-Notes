@@ -268,7 +268,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
   .hero { grid-template-columns: 290px minmax(0, 1fr); column-gap: 32px; padding-inline: 32px; }
 }
 @media (max-width: 900px) {
-  .hero { --h1: clamp(44px, calc((100vw - 60px) / 7.7), 110px); --room: calc(100dvh - 28px - 96px - 24px - 300px - 2 * var(--h1)); display: flex; flex-direction: column; gap: 22px; min-height: 0; padding: 96px 28px 28px; }
+  .hero { --h1: clamp(32px, calc((100vw - 64px) / 7.7), 110px); --room: calc(100dvh - 28px - 96px - 24px - 300px - 2 * var(--h1)); display: flex; flex-direction: column; gap: 22px; min-height: 0; padding: 96px 28px 28px; }
   .hero-side { align-self: stretch; }
   .hero .cta { flex-direction: row; margin-top: 18px; } .hero .cta .btn { flex: 1; padding-inline: 14px; }
   .hero .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .hero .count-card { flex: 1 0 auto; } .hero .facts { flex: 1 1 auto; margin: 0; align-items: stretch; }
@@ -281,7 +281,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
   .video-card, .desk { margin-top: 8px; }
   .nav { top: 16px; left: 16px; right: 16px; padding-left: 12px; }
   .brand { font-size: 20px; } .brand img { width: 32px; height: 32px; }
-  .nav-links { gap: 14px; } .gh-star .label { display: none; }
+  .nav { gap: 12px; } .brand { flex: none; } .nav-links { gap: 14px; } .gh-star .label { display: none; }
   .hero { padding-inline: 20px; }
   .stage .n1 { left: 40%; width: 38%; } .stage .n2 { left: 64%; width: 36%; top: 42%; }
   .desk .scene { padding: 40px 20px 34px; }
@@ -300,6 +300,12 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
   footer { margin-top: 70px; }
 }
 @media (max-width: 520px) { .hero .cta { flex-direction: column; } .hero .cta .btn { padding-block: 16px; } }
+@media (max-width: 400px) {
+  .brand { gap: 6px; font-size: 18px; } .brand img { width: 28px; height: 28px; }
+  .nav { gap: 8px; } .nav-links { gap: 10px; } .nav .btn.small { padding-inline: 15px 12px; font-size: 14px; }
+  .facts { gap: 4px; } .facts li { gap: 4px; padding: 8px 5px; font-size: 11.5px; } .facts svg { width: 11px; height: 11px; }
+}
+@media (max-width: 355px) { .gh-star { display: none; } .hero .count-card { padding-inline: 14px; gap: 9px; } .hero .count-card strong { font-size: 34px; } .hero .count-card span { font-size: 12.5px; } .facts li { gap: 3px; padding-inline: 3px; font-size: 10.5px; letter-spacing: -0.01em; } .facts svg { width: 10px; height: 10px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
